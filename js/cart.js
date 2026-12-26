@@ -17,6 +17,18 @@ window.CartView = (function () {
     App.render();
   }
 
+  /* Menos, quantidade e mais, usado nos cartões da página de produtos. */
+  function stepper(p) {
+    if (!(Store.stockOf(p.id) > 0)) return '<button class="btn compact add-cart" disabled>Esgotado</button>';
+    const n = cart[p.id] || 0;
+    const missing = n - Store.stockOf(p.id);
+    return '<div class="add-cart"><div class="stepper">' +
+      '<button type="button" class="icon-btn" data-action="cart.step" data-id="' + p.id + '" data-n="-1" aria-label="Tirar um ' + U.esc(p.name) + '"' + (n ? '' : ' disabled') + '>−</button>' +
+      '<input type="number" class="num" min="0" max="999" value="' + n + '" data-id="' + p.id + '" data-change="cart.qty" aria-label="Quantidade de ' + U.esc(p.name) + '">' +
+      '<button type="button" class="icon-btn" data-action="cart.step" data-id="' + p.id + '" data-n="1" aria-label="Colocar um ' + U.esc(p.name) + '">+</button></div>' +
+      (missing > 0 ? '<p class="small missing" role="alert">Temos ' + Store.stockOf(p.id) + '. Faltam ' + missing + '.</p>' : '') + '</div>';
+  }
+
   function sent() {
     const s = Store.get().settings;
     return '<div class="panel soft"><h2 class="title-lg">Pedido anotado</h2>' +
@@ -54,12 +66,7 @@ window.CartView = (function () {
       '</form>';
   }
 
-  UI.on('cart.add', (el) => {
-    const id = el.dataset.id;
-    setQty(id, (cart[id] || 0) + 1);
-    UI.toast('Adicionado ao carrinho');
-  });
-  UI.on('cart.step', (el) => setQty(el.dataset.id, cart[el.dataset.id] + Number(el.dataset.n)));
+  UI.on('cart.step', (el) => setQty(el.dataset.id, (cart[el.dataset.id] || 0) + Number(el.dataset.n)));
   UI.on('cart.qty', (el) => setQty(el.dataset.id, el.value));
   UI.on('cart.remove', (el) => setQty(el.dataset.id, 0));
   UI.on('cart.fit', (el) => setQty(el.dataset.id, Store.stockOf(el.dataset.id)));
@@ -86,5 +93,5 @@ window.CartView = (function () {
     App.render();
   });
 
-  return { body, count };
+  return { body, count, stepper };
 })();

@@ -562,6 +562,9 @@ a.circle { text-align: center; }
 .back-booking { margin-bottom: 20px; }
 /* Carrinho, pedidos e estoque */
 .add-cart { margin-top: 12px; width: 100%; }
+.add-cart .stepper input { flex: 1; min-width: 0; }
+.add-cart .missing { margin-top: 8px; }
+.stepper .icon-btn:disabled { opacity: .4; }
 .cart-line { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .cart-line .grow { flex: 1 1 160px; }
 .stepper { display: flex; align-items: center; gap: 6px; }

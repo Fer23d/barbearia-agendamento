@@ -46,9 +46,7 @@ window.PagesView = (function () {
         return '<h2 class="title-lg group">Para ' + group.toLowerCase() + '</h2><div class="cards products">' +
           items.map((p) => '<section class="card"><h3>' + U.esc(p.name) + '</h3><p>' + U.esc(p.text) + '</p>' +
             '<p class="price num">' + U.money(p.price) + '</p>' +
-            (Store.stockOf(p.id) > 0
-              ? '<button class="btn compact add-cart" data-action="cart.add" data-id="' + p.id + '">' + icon('plus') + 'Adicionar ao carrinho</button>'
-              : '<button class="btn compact add-cart" disabled>Esgotado</button>') + '</section>').join('') + '</div>';
+            CartView.stepper(p) + '</section>').join('') + '</div>';
       }).join('') +
       (s.whatsapp ? '<a class="btn primary" target="_blank" rel="noopener" href="' + U.whatsapp(s.whatsapp, 'Olá! Quero saber sobre os produtos.') + '">' + icon('message') + 'Perguntar no WhatsApp</a>' : '');
   }
