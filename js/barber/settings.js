@@ -1,4 +1,4 @@
-/* Painel · Serviços, horários, folgas, sinal, dados da barbearia e portfólio. */
+/* Painel · Serviços, horários, folgas, sinal, dados da barbearia. */
 window.SettingsView = (function () {
   let tab = 'services';
   let form = null; // serviço em edição
@@ -49,7 +49,6 @@ window.SettingsView = (function () {
 
   function shopTab() {
     const s = settings();
-    const photos = Store.get().photos;
     return '<h2>Dados</h2><div class="panel stack">' +
         input('Nome da barbearia', 'shopName', s.shopName) +
         input('WhatsApp que recebe os resumos', 'whatsapp', s.whatsapp, 'type="tel" inputmode="numeric" placeholder="(11) 90000-0000"') +
@@ -63,11 +62,6 @@ window.SettingsView = (function () {
             '<p class="small muted">O recebimento é conferido por você e marcado no card da agenda.</p>'
           : '') +
       '</div>' +
-      '<h2>Portfólio</h2>' +
-      '<div class="grid-photos admin">' + photos.map((p) =>
-        '<figure class="photo">' + (p.src ? '<img src="' + U.esc(p.src) + '" alt="' + U.esc(p.caption) + '">' : '<span>' + U.esc(p.caption) + '</span>') +
-        '<button class="icon-btn" data-action="settings.removePhoto" data-id="' + p.id + '" aria-label="Remover foto">' + icon('trash') + '</button></figure>').join('') + '</div>' +
-      '<label class="btn block" style="margin-top:8px;cursor:pointer">' + icon('upload') + 'Adicionar foto<input type="file" accept="image/*" class="sr-only" data-change="settings.addPhoto"></label>' +
       '<h2>Teste</h2><button class="btn block" data-action="settings.reset">' + icon('undo') + 'Restaurar dados de exemplo</button>';
   }
 
@@ -168,36 +162,6 @@ window.SettingsView = (function () {
     App.render();
   });
 
-  /* Reduz a foto antes de guardar: o localStorage tem poucos megabytes. */
-  UI.on('settings.addPhoto', (el) => {
-    const file = el.files[0];
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      const side = Math.min(img.width, img.height);
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 600;
-      canvas.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 600, 600);
-      URL.revokeObjectURL(url);
-      const photos = Store.get().photos;
-      const photo = { id: U.uid(), caption: 'Corte', src: canvas.toDataURL('image/jpeg', 0.8) };
-      photos.unshift(photo);
-      if (!Store.save()) {
-        photos.shift();
-        UI.toast('Sem espaço. Remova alguma foto.');
-      }
-      App.render();
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); UI.toast('Arquivo de imagem inválido'); };
-    img.src = url;
-  });
-  UI.on('settings.removePhoto', (el) => {
-    if (!UI.confirmTap(el, icon('check'))) return UI.toast('Toque de novo para remover');
-    Store.get().photos = Store.get().photos.filter((p) => p.id !== el.dataset.id);
-    Store.save();
-    App.render();
-  });
   UI.on('settings.reset', (el) => {
     if (!UI.confirmTap(el, 'Toque de novo: apaga todos os dados')) return;
     Store.reset();

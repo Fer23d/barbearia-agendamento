@@ -32,17 +32,7 @@ window.ClientView = (function () {
           '<strong class="num">' + U.money(s.price) + '</strong>' +
         '</button>').join('') + '</div>'
         : '<p class="empty" style="margin-top:12px">Nenhum serviço nesta categoria.</p>') +
-      portfolio() + loyalty();
-  }
-
-  function portfolio() {
-    const photos = Store.get().photos;
-    if (!photos.length) return '';
-    return '<h2>Trabalhos recentes</h2><div class="grid-photos">' + photos.map((p) =>
-      '<figure class="photo">' + (p.src
-        ? '<img src="' + U.esc(p.src) + '" alt="' + U.esc(p.caption) + '">'
-        : '<span>' + U.esc(p.caption) + '</span>') +
-      '</figure>').join('') + '</div>';
+      loyalty();
   }
 
   function loyaltyResult() {

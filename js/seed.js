@@ -82,8 +82,5 @@ window.Seed = function () {
     { id: 'e2', date: U.today(), desc: 'Caixa de lâminas', category: 'Lâminas', amount: 32.9 }
   ];
 
-  const photos = ['Degradê médio', 'Social clássico', 'Barba desenhada', 'Platinado', 'Freestyle', 'Corte na tesoura']
-    .map((caption, i) => ({ id: 'p' + i, caption, src: '' }));
-
-  return { version: 1, settings, services, clients, appointments, expenses, photos };
+  return { version: 1, settings, services, clients, appointments, expenses };
 };
