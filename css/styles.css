@@ -526,3 +526,9 @@ body[data-area="client"][data-step="services"]:has(.dockbar:not(.is-empty)) .vie
   .cards.two { grid-template-columns: 1fr 1fr; align-items: start; }
   .card.wide { grid-column: 1 / -1; }
 }
+/* Rodapé centralizado: nome em cima, as duas colunas juntas no meio. */
+.footer-grid { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 28px 24px; text-align: center; }
+.footer-grid > nav { min-width: 140px; }
+.footer-brand { flex-basis: 100%; }
+.footer button, .footer a { justify-content: center; }
+@media (min-width: 960px) { .footer-grid { column-gap: 96px; } }
