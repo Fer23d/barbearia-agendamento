@@ -1,7 +1,7 @@
 /* Visão do cliente: serviços → data e horário → nome e WhatsApp → comprovante. */
 window.ClientView = (function () {
   const CATEGORIES = ['Cabelo', 'Barba', 'Combos', 'Estética'];
-  const fresh = () => ({ step: 'services', category: 'Cabelo', selected: [], date: null, start: null, name: '', phone: '', error: '', doneId: null, loyaltyPhone: '' });
+  const fresh = () => ({ step: 'services', category: 'Cabelo', selected: [], date: null, start: null, name: '', phone: '', obs: '', error: '', doneId: null, loyaltyPhone: '' });
   let draft = fresh();
 
   const chosen = () => draft.selected.map(Store.service).filter((s) => s && s.active);
@@ -147,6 +147,8 @@ window.ClientView = (function () {
       '<form class="stack" style="margin-top:20px" data-submit="client.confirm" novalidate>' +
         UI.field('Nome completo', 'name', draft.name, 'autocomplete="name" data-input="client.field"') +
         UI.field('WhatsApp', 'phone', draft.phone, 'type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(11) 90000-0000" data-input="client.field"') +
+        '<div class="field"><label for="f-obs">Observação <span class="muted">(opcional)</span></label>' +
+        '<textarea id="f-obs" name="obs" maxlength="200" placeholder="Ex.: máquina 2 na lateral, tenho alergia a um produto" data-input="client.field">' + U.esc(draft.obs) + '</textarea></div>' +
         (draft.error ? '<p class="error" role="alert">' + U.esc(draft.error) + '</p>' : '') +
         '<button class="btn primary block">Confirmar Agendamento</button>' +
       '</form>';
@@ -159,6 +161,7 @@ window.ClientView = (function () {
       '\nData: ' + U.longDate(a.date) + ' às ' + U.time(a.start) +
       '\nTotal: ' + U.money(a.total) + ' (' + U.duration(a.duration) + ')' +
       '\nNome: ' + a.name + '\nWhatsApp: ' + a.phone +
+      (a.obs ? '\nObservação: ' + a.obs : '') +
       (a.deposit ? '\nSinal via Pix: ' + U.money(a.deposit) : '');
   }
 
@@ -168,6 +171,7 @@ window.ClientView = (function () {
     const s = Store.get().settings;
     return '<div class="page-head"><h1>Horário confirmado</h1><span class="badge active">' + icon('check') + 'Reservado</span></div>' +
       summary(a.services, a.date, a.start, a.duration, a.total) +
+      (a.obs ? '<p class="small muted obs-text">Observação: ' + U.esc(a.obs) + '</p>' : '') +
       (a.deposit ? '<h2>Sinal via Pix</h2><div class="panel stack">' +
         '<div class="kv"><span>Valor</span><strong class="num">' + U.money(a.deposit) + '</strong></div>' +
         (s.deposit.pixKey
@@ -183,7 +187,8 @@ window.ClientView = (function () {
 
   function head(title, back) {
     return '<div class="page-head" style="justify-content:flex-start">' +
-      '<button class="icon-btn" data-action="client.go" data-step="' + back + '" aria-label="Voltar">' + icon('left') + '</button><h1>' + title + '</h1></div>';
+      '<button class="icon-btn" data-action="client.go" data-step="' + back + '" aria-label="Voltar">' + icon('left') + '</button><h1>' + title + '</h1>' +
+      '<button class="btn compact home-btn" data-action="client.home">' + icon('home') + 'Início</button></div>';
   }
 
   /* ---------- Barra fixa com a soma ---------- */
@@ -228,6 +233,8 @@ window.ClientView = (function () {
   }
 
   const toBooking = () => { const el = document.getElementById('agendar'); if (el) el.scrollIntoView({ behavior: 'smooth' }); };
+  // Volta à página inicial; o que já foi escolhido continua marcado, menos depois de confirmar.
+  UI.on('client.home', () => { if (draft.step === 'done') draft = fresh(); go('services'); });
   UI.on('client.book', toBooking);
   UI.on('client.pick', (el) => { draft.category = el.dataset.value; App.render(); toBooking(); });
   UI.on('client.category', (el) => { draft.category = el.dataset.value; App.render(); });
@@ -259,7 +266,7 @@ window.ClientView = (function () {
       draft.start = null;
       return go('schedule');
     } else {
-      const appt = Store.addAppointment({ name, phone: draft.phone, serviceIds: chosen().map((s) => s.id), date: draft.date, start: draft.start, source: 'online' });
+      const appt = Store.addAppointment({ name, phone: draft.phone, serviceIds: chosen().map((s) => s.id), date: draft.date, start: draft.start, source: 'online', obs: draft.obs.trim() });
       draft.doneId = appt.id;
       return go('done');
     }

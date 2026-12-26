@@ -532,3 +532,9 @@ body[data-area="client"][data-step="services"]:has(.dockbar:not(.is-empty)) .vie
 .footer-brand { flex-basis: 100%; }
 .footer button, .footer a { justify-content: center; }
 @media (min-width: 960px) { .footer-grid { column-gap: 96px; } }
+
+/* Observação escrita pelo cliente ao marcar. */
+.note.request { overflow-wrap: anywhere; font-weight: 500; }
+.note.request::before { content: "Pedido: "; }
+.obs-text { margin-top: 10px; overflow-wrap: anywhere; }
+.home-btn { margin-left: auto; flex: none; }

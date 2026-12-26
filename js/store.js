@@ -55,7 +55,7 @@ window.Store = (function () {
     return d.enabled && duration > 60 ? Math.round(total * d.percent) / 100 : 0;
   }
 
-  function addAppointment({ name, phone, serviceIds, date, start, source }) {
+  function addAppointment({ name, phone, serviceIds, date, start, source, obs }) {
     const chosen = serviceIds.map(service).filter(Boolean);
     const duration = U.sum(chosen, (s) => s.duration);
     const total = U.sum(chosen, (s) => s.price);
@@ -67,6 +67,7 @@ window.Store = (function () {
       phone: phone || (c ? c.phone : ''),
       services: chosen.map((s) => ({ id: s.id, name: s.name, duration: s.duration, price: s.price })),
       date, start, duration, total,
+      obs: obs || '', // pedido do cliente para este horário
       status: 'confirmado', payment: null, source,
       deposit: source === 'online' ? depositFor(total, duration) : 0,
       depositPaid: false

@@ -21,6 +21,7 @@ window.AgendaView = (function () {
         '<span class="appt-body">' +
           '<span class="appt-who"><span class="title">' + U.esc(a.name) + '</span>' +
             '<span class="muted small block-text">' + a.services.map((s) => U.esc(s.name)).join(' + ') + ' · ' + U.duration(a.duration) + '</span>' +
+            (a.obs ? '<span class="note request">' + U.esc(a.obs) + '</span>' : '') +
             (client && client.notes ? '<span class="note">' + U.esc(client.notes) + '</span>' : '') +
           '</span>' +
           '<span class="appt-tags">' + badge(a) +

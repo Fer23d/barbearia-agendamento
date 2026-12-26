@@ -30,7 +30,7 @@ window.App = (function () {
     document.documentElement.dataset.theme = r.panel ? theme : 'dark';
 
     document.getElementById('topbar').innerHTML =
-      '<a class="brand" href="#/cliente">' + U.esc(shop) + '</a>' +
+      '<a class="brand" href="#/cliente" data-action="client.home">' + U.esc(shop) + '</a>' +
       '<nav class="segmented" aria-label="Alternar visão">' +
         '<a href="#/cliente" aria-pressed="' + !r.panel + '">Cliente</a>' +
         '<a href="#/painel/agenda" aria-pressed="' + r.panel + '">Barbeiro</a></nav>' +
