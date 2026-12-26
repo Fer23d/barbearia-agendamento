@@ -5,6 +5,7 @@
 <pre id="out"></pre>
 <script src="js/utils.js"></script>
 <script src="js/scheduling.js"></script>
+<script src="js/reports.js"></script>
 <script>
   /* Abra este arquivo no navegador para rodar os testes das regras de horário. */
   const day = { open: true, start: '09:00', end: '18:00' };
@@ -34,7 +35,21 @@
   check('máscara com +55', U.maskPhone('+55 11 98765-4321') === '(11) 98765-4321');
   check('máscara de fixo', U.maskPhone('1133334444') === '(11) 3333-4444');
 
-  document.title = failed ? failed + ' falhas' : 'Todos os ' + total + ' testes passaram';
+  const span = (r) => r.from + ' ' + r.to;
+  const month = Reports.range('month', '2026-03-31');
+  check('este mês vai do dia 1 até hoje', span(month) === '2026-03-01 2026-03-31');
+  check('mês anterior não estoura em fevereiro', span(Reports.compareRange(month, 'prev', 'month')) === '2026-02-01 2026-02-28');
+  check('período anterior tem o mesmo tamanho', span(Reports.compareRange(Reports.range('7d', '2026-03-10'), 'prev', '7d')) === '2026-02-25 2026-03-03');
+  check('um ano antes', span(Reports.compareRange(month, 'year', 'month')) === '2025-03-01 2025-03-31');
+  check('datas invertidas são ordenadas', span(Reports.range('custom', '', { from: '2026-02-10', to: '2026-02-01' })) === '2026-02-01 2026-02-10');
+  const totals = Reports.metrics({
+    appointments: [{ date: '2026-03-02', status: 'concluido', payment: 'pix', total: 50 }, { date: '2026-03-02', status: 'faltou' }],
+    entries: [{ date: '2026-03-02', amount: 50 }], expenses: [{ date: '2026-03-03', amount: 80 }]
+  }, month);
+  check('lucro, ticket e faltas', totals.profit === -30 && totals.ticket === 50 && totals.missRate === 50);
+  check('variação sem base', Reports.change(10, 0) === null && Reports.change(15, 10) === 50);
+
+  document.title = failed ?failed + ' falhas' : 'Todos os ' + total + ' testes passaram';
   document.getElementById('out').textContent += '\n' + document.title;
 </script>
 </body>

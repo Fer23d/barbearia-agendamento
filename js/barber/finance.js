@@ -4,6 +4,12 @@ window.FinanceView = (function () {
   let mode = 'month';
   let ref = U.today();
   let form = null;
+  let section = 'summary';
+
+  const sections = () => '<div class="tabs" role="tablist" style="margin-bottom:16px">' +
+    [['summary', 'Resumo'], ['reports', 'Relatórios']].map(([key, label]) =>
+      '<button role="tab" aria-selected="' + (key === section) + '" data-action="finance.section" data-value="' + key + '">' + label + '</button>').join('') +
+    '</div>';
 
   const inPeriod = (date) => mode === 'day' ? date === ref : date.slice(0, 7) === ref.slice(0, 7);
 
@@ -23,6 +29,9 @@ window.FinanceView = (function () {
   }
 
   function render() {
+    if (section === 'reports') {
+      return { html: '<div class="page-head"><h1>Financeiro</h1></div>' + sections() + ReportsView.render(), dock: '' };
+    }
     const entries = Store.revenueEntries().filter((e) => inPeriod(e.date));
     const expenses = Store.get().expenses.filter((e) => inPeriod(e.date)).sort((a, b) => b.date.localeCompare(a.date));
     const revenue = U.sum(entries, (e) => e.amount);
@@ -36,6 +45,7 @@ window.FinanceView = (function () {
         '<div class="page-head"><h1>Financeiro</h1><div class="segmented">' +
           '<button aria-pressed="' + (mode === 'day') + '" data-action="finance.mode" data-mode="day">Dia</button>' +
           '<button aria-pressed="' + (mode === 'month') + '" data-action="finance.mode" data-mode="month">Mês</button></div></div>' +
+        sections() +
         '<div class="row" style="margin-bottom:12px">' +
           '<button class="icon-btn" data-action="finance.move" data-n="-1" aria-label="Período anterior">' + icon('left') + '</button>' +
           '<strong class="grow" style="text-align:center">' + periodLabel() + '</strong>' +
@@ -68,6 +78,7 @@ window.FinanceView = (function () {
       '<button class="btn primary block">Salvar despesa</button></form>';
   }
 
+  UI.on('finance.section', (el) => { section = el.dataset.value; App.render(); });
   UI.on('finance.mode', (el) => { mode = el.dataset.mode; ref = U.today(); App.render(); });
   UI.on('finance.move', (el) => { move(Number(el.dataset.n)); App.render(); });
   UI.on('finance.add', () => {

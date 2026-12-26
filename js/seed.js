@@ -82,5 +82,65 @@ window.Seed = function () {
     { id: 'e2', date: U.today(), desc: 'Caixa de lâminas', category: 'Lâminas', amount: 32.9 }
   ];
 
-  return { version: 1, settings, services, clients, appointments, expenses };
+  const data = { version: 1, settings, services, clients, appointments, expenses };
+  window.SeedHistory(data);
+  return data;
+};
+
+/*
+ * Dois anos de movimento fictício (até ontem) para os relatórios terem o que comparar.
+ * Não mexe no que já existe nem cria clientes: são atendimentos de balcão.
+ */
+window.SeedHistory = function (data) {
+  if (data.history) return;
+  let seed = 7; // sorteio repetível: a mesma data gera o mesmo movimento
+  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const services = data.services.filter((s) => s.active);
+  const weight = { degrade: 6, social: 4, combo: 4, 'combo-s': 2, toalha: 2, sobrancelha: 2, terapia: 1, pele: 1, platinado: 0.5 };
+  const totalWeight = U.sum(services, (s) => weight[s.id] || 1);
+  const pick = () => {
+    let left = random() * totalWeight;
+    return services.find((s) => (left -= weight[s.id] || 1) <= 0) || services[0];
+  };
+  const thisMonth = U.today().slice(0, 7);
+  let n = 0;
+
+  for (let offset = -730; offset < 0 && services.length; offset++) {
+    const date = U.addDays(U.today(), offset);
+    const day = U.fromISO(date);
+
+    if (day.getDate() === 1 && date.slice(0, 7) !== thisMonth) {
+      const cost = (desc, category, amount) => data.expenses.push({ id: 'he' + n++, date, desc, category, amount });
+      cost('Aluguel do ponto', 'Aluguel', offset < -365 ? 850 : 900);
+      cost('Energia e água', 'Contas', 140 + Math.round(random() * 90));
+      cost('Reposição de produtos', 'Produtos', 180 + Math.round(random() * 160));
+    }
+    if (day.getDay() === 0) continue;
+
+    // Movimento cresce aos poucos, enche no fim de semana e em dezembro.
+    let count = 2 + (offset + 730) / 450 + (day.getDay() >= 5 ? 2 : 0) + (day.getMonth() === 11 ? 1 : 0);
+    count = Math.round(count + random() * 2 - 1);
+    let start = 9 * 60;
+    const taken = data.appointments.filter((a) => a.date === date);
+    for (let i = 0; i < count; i++) {
+      const s = pick();
+      start += Math.floor(random() * 5) * 15;
+      const clash = taken.find((a) => start < a.start + a.duration && a.start < start + s.duration);
+      if (clash) start = clash.start + clash.duration;
+      if (start < 13 * 60 && start + s.duration > 12 * 60) start = 13 * 60;
+      if (start + s.duration > (day.getDay() === 6 ? 18 : 20) * 60) break;
+      const missed = random() < 0.06;
+      const r = random();
+      data.appointments.push({
+        id: 'h' + n++, clientId: null, name: 'Cliente no balcão', phone: '',
+        services: [{ id: s.id, name: s.name, duration: s.duration, price: s.price }],
+        date, start, duration: s.duration, total: s.price,
+        status: missed ? 'faltou' : 'concluido',
+        payment: missed ? null : r < 0.6 ? 'pix' : r < 0.85 ? 'cartao' : 'dinheiro',
+        source: 'online', deposit: 0, depositPaid: false
+      });
+      start += s.duration + 15;
+    }
+  }
+  data.history = true;
 };

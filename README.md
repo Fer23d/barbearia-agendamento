@@ -6,7 +6,8 @@ Abra `index.html` no navegador (duplo clique). Não precisa instalar nada.
 - Visão do cliente: `index.html#/cliente` (link da bio)
 - Painel do barbeiro: `index.html#/painel/agenda`
 - O seletor **Cliente | Barbeiro** no topo alterna entre as duas.
-- Testes das regras de horário: abra `tests.html`.
+- Testes das regras de horário e dos relatórios: abra `tests.html`.
+- Relatórios: Financeiro → Relatórios. Os dados de exemplo incluem dois anos de movimento fictício para comparar.
 - Para voltar aos dados de exemplo: Ajustes → Barbearia → Restaurar dados de exemplo.
 
 No Painel → Ajustes → Barbearia, preencha o nome e o WhatsApp que recebe os resumos.
@@ -17,6 +18,7 @@ index.html            casca da página
 css/styles.css        tema claro/escuro e componentes
 js/utils.js           datas, moeda, máscara de telefone
 js/scheduling.js      cálculo de horários livres (puro)
+js/reports.js         períodos, comparação e totais dos relatórios (puro)
 js/store.js           leitura e gravação dos dados
 js/seed.js            serviços e dados de exemplo
 js/ui.js              eventos, modal, avisos

@@ -104,6 +104,12 @@ window.Store = (function () {
     save();
   }
 
+  /* Só para demonstração: completa o passado sem apagar o que já existe. */
+  function loadHistory() {
+    window.SeedHistory(state);
+    return save();
+  }
+
   /* Dinheiro que entrou: atendimentos pagos + sinais retidos de quem faltou. */
   function revenueEntries() {
     return state.appointments.reduce((list, a) => {
@@ -128,6 +134,6 @@ window.Store = (function () {
   return {
     KEY, get, save, reload, reset, service, client, appointment, findClient, upsertClient, depositFor,
     addAppointment, updateAppointment, removeAppointment, saveService, removeService,
-    addExpense, removeExpense, revenueEntries, visits, clientSummary
+    addExpense, removeExpense, loadHistory, revenueEntries, visits, clientSummary
   };
 })();
