@@ -17,7 +17,7 @@ window.Seed = function () {
   for (let d = 0; d < 7; d++) hours[d] = { open: d !== 0, start: '09:00', end: d === 6 ? '18:00' : '20:00' };
 
   const settings = {
-    shopName: 'Barbearia',
+    shopName: 'Barbearia Gomes',
     whatsapp: '',
     hours,
     lunch: { enabled: true, start: '12:00', end: '13:00' },

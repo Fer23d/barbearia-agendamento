@@ -442,14 +442,12 @@ h1, .title-lg, .brand { font-family: "Roboto Slab", Rockwell, Georgia, serif; }
 .circle:hover .circle-photo { border-color: var(--accent); }
 #agendar { scroll-margin-top: var(--topbar-h); }
 #agendar .tabs, .narrow-wrap .kicker + .title-lg { margin-bottom: 16px; }
-.footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 32px 20px; border-top: 1px solid var(--line); }
 [data-area="client"][data-step="services"] .dockbar.is-empty { display: none; }
 
 @media (min-width: 960px) {
   .about { grid-template-columns: 1fr 300px 1fr; align-items: center; gap: 48px; }
   .circles { grid-template-columns: repeat(4, 1fr); }
   .band { padding: 72px 24px; }
-  .footer { padding-inline: max(24px, calc((100% - 1040px) / 2)); }
   [data-area="client"][data-step="services"] .view { max-width: none; padding: 0 0 90px; }
   /* Na página inicial o resumo vira barra no rodapé, como no celular. */
   [data-area="client"][data-step="services"] .dockbar:not(.is-empty) {
@@ -459,4 +457,72 @@ h1, .title-lg, .brand { font-family: "Roboto Slab", Rockwell, Georgia, serif; }
   [data-area="client"][data-step="services"] .dockbar .grow { flex: 1; }
   [data-area="client"][data-step="services"] .dockbar .btn { width: auto; min-width: 220px; }
   [data-area="client"][data-step="services"] .dockbar :is(.dock-title, .dock-list) { display: none; }
+}.hero-over { display: block; font-size: .34em; letter-spacing: .34em; text-transform: uppercase; color: #d2876a; margin-bottom: 4px; }
+.hero h1 { font-size: clamp(56px, 12vw, 112px); }
+#sobre { scroll-margin-top: var(--topbar-h); }
+.footer { padding: 40px 20px; border-top: 1px solid var(--line); background: var(--bg); }
+.footer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 16px; }
+.footer-brand { grid-column: 1 / -1; font-family: "Roboto Slab", Rockwell, Georgia, serif; font-size: 18px; }
+.footer p { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.footer a { display: inline-flex; align-items: center; min-height: 40px; }
+.footer a:hover { text-decoration: underline; }
+@media (min-width: 960px) {
+  .footer { padding: 56px 24px; }
+  .footer-grid { grid-template-columns: 2fr 1fr 1fr; }
+  .footer-brand { grid-column: auto; }
+}
+/* Espaço para a barra de resumo só quando ela aparece: sem sobra abaixo do rodapé. */
+[data-area="client"][data-step="services"] .view { padding-bottom: 0; }
+body[data-area="client"][data-step="services"]:has(.dockbar:not(.is-empty)) .view { padding-bottom: 90px; }
+
+/* ---------- Páginas do rodapé ---------- */
+[data-area="client"][data-step="page"] .view { max-width: none; padding: 0; }
+.page-hero { position: relative; isolation: isolate; background: #221d1a center / cover no-repeat; color: #fff; padding: 56px 20px 40px; }
+.page-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(0, 0, 0, .7); }
+.page-hero h1 { font-size: clamp(30px, 6vw, 48px); line-height: 1.12; margin: 14px 0 8px; }
+.page-hero p { font-size: 16px; color: #d9d3ce; }
+.crumbs { display: flex; gap: 8px; font-size: 13px; color: #d9d3ce; }
+.crumbs a:hover { text-decoration: underline; }
+.page-body { padding: 0 20px 56px; }
+.page-grid { display: grid; gap: 28px; }
+.page-grid > * { min-width: 0; }
+.page-menu { display: flex; gap: 20px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); margin: 0 -20px; padding: 0 20px; }
+.page-menu a { display: flex; align-items: center; min-height: 48px; white-space: nowrap; color: var(--muted); font-weight: 500; border-bottom: 2px solid transparent; }
+.page-menu a[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); }
+.toc { display: none; }
+.lead { font-size: 17px; line-height: 1.65; color: var(--muted); margin-bottom: 24px; }
+.split-media { display: grid; gap: 28px; align-items: center; }
+.media { aspect-ratio: 4 / 3; border-radius: var(--radius); }
+.cards { display: grid; gap: 12px; margin-top: 32px; }
+.cards.two { margin-top: 0; }
+.card { background: var(--bg); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: var(--radius); padding: 20px; }
+.card h3 { font-family: "Roboto Slab", Rockwell, Georgia, serif; font-size: 18px; margin-bottom: 8px; }
+.card p { color: var(--muted); line-height: 1.6; }
+.card .btn { margin-top: 16px; }
+.card .big { font-size: 24px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.doc section { scroll-margin-top: calc(var(--topbar-h) + 16px); padding: 24px 0; border-bottom: 1px solid var(--line); }
+.doc section:first-child { padding-top: 0; }
+.doc h2 { font-family: "Roboto Slab", Rockwell, Georgia, serif; font-size: 19px; margin: 0 0 8px; }
+.doc p { font-size: 15px; line-height: 1.75; color: var(--muted); }
+.doc .updated { font-size: 13px; margin-top: 20px; }
+
+@media (min-width: 960px) {
+  [data-area="client"][data-step="page"] .view { max-width: none; padding: 0; }
+  .page-hero { padding: 88px 24px 64px; }
+  .page-body { padding: 48px 24px 80px; }
+  .page-grid { grid-template-columns: 250px minmax(0, 1fr); gap: 64px; align-items: start; }
+  .page-grid > aside { position: sticky; top: calc(var(--topbar-h) + 24px); max-height: calc(100vh - var(--topbar-h) - 48px); overflow-y: auto; }
+  .page-menu { flex-direction: column; gap: 2px; margin: 0; padding: 0; border: 0; }
+  .page-menu a { min-height: 40px; padding: 0 12px; border-bottom: 0; border-left: 2px solid var(--line); }
+  .page-menu a[aria-current="page"] { border-left-color: var(--accent); background: var(--bg); }
+  .toc { display: flex; flex-direction: column; margin-top: 28px; }
+  .toc p { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .toc button { text-align: left; font-size: 13px; color: var(--muted); padding: 5px 0; }
+  .toc button:hover { color: var(--text); }
+  .page-content { max-width: 720px; }
+  .split-media { grid-template-columns: 1.2fr 1fr; gap: 40px; }
+  .media { aspect-ratio: 4 / 5; }
+  .cards { grid-template-columns: repeat(3, 1fr); }
+  .cards.two { grid-template-columns: 1fr 1fr; align-items: start; }
+  .card.wide { grid-column: 1 / -1; }
 }

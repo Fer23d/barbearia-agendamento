@@ -10,7 +10,7 @@ window.App = (function () {
 
   function route() {
     const [area, tab] = location.hash.replace(/^#\/?/, '').split('/');
-    if (area !== 'painel') return { panel: false };
+    if (area !== 'painel') return { panel: false, page: PagesView.has(area) ? area : null };
     return { panel: true, tab: TABS.find((t) => t.key === tab) || TABS[0] };
   }
 
@@ -30,13 +30,14 @@ window.App = (function () {
     document.documentElement.dataset.theme = r.panel ? theme : 'dark';
 
     document.getElementById('topbar').innerHTML =
-      '<span class="brand">' + U.esc(shop) + '</span>' +
+      '<a class="brand" href="#/cliente">' + U.esc(shop) + '</a>' +
       '<nav class="segmented" aria-label="Alternar visão">' +
         '<a href="#/cliente" aria-pressed="' + !r.panel + '">Cliente</a>' +
         '<a href="#/painel/agenda" aria-pressed="' + r.panel + '">Barbeiro</a></nav>' +
       (r.panel ? '<button class="icon-btn" data-action="app.theme" aria-label="' + (isDark() ? 'Usar tema claro' : 'Usar tema escuro') + '">' + icon(isDark() ? 'sun' : 'moon') + '</button>' : '');
 
-    const page = r.panel ? r.tab.view.render() : ClientView.render();
+    const page = r.panel ? r.tab.view.render() : r.page ? PagesView.render(r.page) : ClientView.render();
+    if (r.page) document.body.dataset.step = 'page';
     document.getElementById('view').innerHTML = page.html;
     document.getElementById('dock').innerHTML = (page.dock || '') + (r.panel
       ? '<nav class="bottomnav" aria-label="Painel">' + TABS.map((t) =>

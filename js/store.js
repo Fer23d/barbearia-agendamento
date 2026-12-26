@@ -9,7 +9,10 @@ window.Store = (function () {
   function load() {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY));
-      if (saved && saved.version === 1) return saved;
+      if (saved && saved.version === 1) {
+        if (saved.settings.shopName === 'Barbearia') saved.settings.shopName = 'Barbearia Gomes'; // nome de exemplo antigo
+        return saved;
+      }
     } catch (e) { /* armazenamento indisponível ou corrompido: recomeça do exemplo */ }
     const fresh = window.Seed();
     persist(fresh);

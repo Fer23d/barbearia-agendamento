@@ -45,8 +45,8 @@ window.ClientView = (function () {
 
   function hero() {
     return '<section class="hero"' + photo('capa') + '><div class="hero-text">' +
-      '<p class="kicker">' + U.esc(Store.get().settings.shopName || 'Barbearia') + '</p>' +
-      '<h1>Corte e barba com hora marcada</h1>' + bookButton + '</div></section>';
+      '<h1><span class="hero-over">Barbearia</span> ' + U.esc((Store.get().settings.shopName || '').replace(/^barbearia\s*/i, '') || 'Gomes') + '</h1>' +
+      bookButton + '</div></section>';
   }
 
   function hoursList() {
@@ -58,9 +58,9 @@ window.ClientView = (function () {
   }
 
   function about() {
-    return '<section class="band alt"><div class="wrap about">' +
-      '<div>' + title('A barbearia', 'Um cliente por vez') +
-        '<p class="muted">Atendimento individual, com o mesmo barbeiro do começo ao fim. Escolha o serviço e reserve um horário livre.</p>' + bookButton + '</div>' +
+    return '<section class="band alt" id="sobre"><div class="wrap about">' +
+      '<div>' + title('Vem pra cadeira', 'Seu próximo corte é aqui') +
+        '<p class="muted">Nada de esperar na fila. Escolha o serviço, marque o horário que cabe no seu dia e venha cuidar do visual com a gente.</p>' + bookButton + '</div>' +
       '<div class="about-photo photo-box"' + photo('sobre') + '>' + (window.PHOTOS.sobre ? '' : icon('scissors')) + '</div>' +
       '<div>' + title('Quando abrimos', 'Horários') + hoursList() + '</div>' +
     '</div></section>';
@@ -79,13 +79,13 @@ window.ClientView = (function () {
   }
 
   function footer() {
-    const s = Store.get().settings;
-    return '<footer class="footer"><strong>' + U.esc(s.shopName || 'Barbearia') + '</strong>' +
-      (s.whatsapp ? '<a class="btn" target="_blank" rel="noopener" href="' + U.whatsapp(s.whatsapp, 'Olá!') + '">' + icon('message') + 'Falar no WhatsApp</a>' : '') +
-    '</footer>';
+    const link = (page, label) => '<li><a href="#/' + page + '">' + label + '</a></li>';
+    return '<footer class="footer"><div class="wrap footer-grid">' +
+      '<strong class="footer-brand">' + U.esc(Store.get().settings.shopName || 'Barbearia Gomes') + '</strong>' +
+      '<nav aria-label="Institucional"><p>Institucional</p><ul>' + link('sobre', 'Sobre nós') + link('contato', 'Contato') + '</ul></nav>' +
+      '<nav aria-label="Legal"><p>Legal</p><ul>' + link('termos', 'Termos de uso') + link('privacidade', 'Política de privacidade') + '</ul></nav>' +
+    '</div></footer>';
   }
-
-  const toBooking = () => document.getElementById('agendar').scrollIntoView({ behavior: 'smooth' });
 
   function loyaltyResult() {
     if (!U.validPhone(draft.loyaltyPhone)) return '';
@@ -227,6 +227,7 @@ window.ClientView = (function () {
     window.scrollTo(0, 0);
   }
 
+  const toBooking = () => { const el = document.getElementById('agendar'); if (el) el.scrollIntoView({ behavior: 'smooth' }); };
   UI.on('client.book', toBooking);
   UI.on('client.pick', (el) => { draft.category = el.dataset.value; App.render(); toBooking(); });
   UI.on('client.category', (el) => { draft.category = el.dataset.value; App.render(); });
@@ -272,5 +273,5 @@ window.ClientView = (function () {
   });
   UI.on('client.restart', () => { draft = fresh(); go('services'); });
 
-  return { render, CATEGORIES };
+  return { render, CATEGORIES, footer, hoursList, toBooking };
 })();
