@@ -7,32 +7,34 @@ window.AgendaView = (function () {
   const ofDay = () => Store.get().appointments.filter((a) => a.date === date).sort((a, b) => a.start - b.start);
 
   function badge(a) {
-    if (a.status === 'concluido') return '<span class="badge">' + icon('check') + (a.payment ? 'Concluído · ' + PAYMENTS[a.payment] : 'Concluído') + '</span>';
-    if (a.status === 'faltou') return '<span class="badge missed">' + icon('userX') + 'Faltou</span>';
-    return '<span class="badge active">' + icon('clock') + 'Confirmado</span>';
+    if (a.status === 'concluido') return '<span class="badge">' + (a.payment ? 'Concluído · ' + PAYMENTS[a.payment] : 'Concluído') + '</span>';
+    if (a.status === 'faltou') return '<span class="badge missed">Faltou</span>';
+    return '<span class="badge active">Confirmado</span>';
   }
 
-  function card(a) {
+  function card(a, next) {
     const client = a.clientId && Store.client(a.clientId);
-    const cls = a.status === 'concluido' ? ' is-done' : a.status === 'faltou' ? ' is-missed' : '';
+    const cls = a.status === 'concluido' ? ' is-done' : a.status === 'faltou' ? ' is-missed' : next && a.id === next.id ? ' is-next' : '';
     return '<article class="appt' + cls + '">' +
       '<button class="appt-head" data-action="agenda.details" data-id="' + a.id + '">' +
-        '<span class="appt-time num"><strong>' + U.time(a.start) + '</strong><span class="muted small">' + U.time(a.start + a.duration) + '</span></span>' +
+        '<span class="appt-time num"><strong>' + U.time(a.start) + '</strong><span class="muted">' + U.time(a.start + a.duration) + '</span></span>' +
         '<span class="appt-body">' +
-          '<span class="row"><span class="title grow">' + U.esc(a.name) + '</span><strong class="num">' + U.money(a.total) + '</strong></span>' +
-          '<span class="muted small" style="display:block">' + a.services.map((s) => U.esc(s.name)).join(' + ') + ' · ' + U.duration(a.duration) + '</span>' +
-          (client && client.notes ? '<span class="note">' + icon('note') + '<span>' + U.esc(client.notes) + '</span></span>' : '') +
-          '<span class="row" style="margin-top:8px;flex-wrap:wrap">' + badge(a) +
+          '<span class="appt-who"><span class="title">' + U.esc(a.name) + '</span>' +
+            '<span class="muted small block-text">' + a.services.map((s) => U.esc(s.name)).join(' + ') + ' · ' + U.duration(a.duration) + '</span>' +
+            (client && client.notes ? '<span class="note">' + U.esc(client.notes) + '</span>' : '') +
+          '</span>' +
+          '<span class="appt-tags">' + badge(a) +
             (a.deposit ? '<span class="badge' + (a.depositPaid ? '' : ' missed') + '">Sinal ' + U.money(a.deposit) + (a.depositPaid ? ' recebido' : ' pendente') + '</span>' : '') +
           '</span>' +
+          '<span class="appt-price num">' + U.money(a.total) + '</span>' +
         '</span>' +
       '</button>' +
       (a.status === 'confirmado'
         ? '<div class="appt-actions">' +
-            '<button class="btn" data-action="agenda.pay" data-id="' + a.id + '">' + icon('banknote') + 'Pago</button>' +
-            '<button class="btn" data-action="agenda.miss" data-id="' + a.id + '">' + icon('userX') + 'Faltou</button>' +
+            '<button class="btn" data-action="agenda.pay" data-id="' + a.id + '">Pago</button>' +
+            '<button class="btn" data-action="agenda.miss" data-id="' + a.id + '">Faltou</button>' +
           '</div>'
-        : '') +
+        : '<div class="appt-actions is-empty" hidden></div>') +
     '</article>';
   }
 
@@ -40,16 +42,18 @@ window.AgendaView = (function () {
     const list = ofDay();
     const active = list.filter((a) => a.status !== 'faltou');
     const isToday = date === U.today();
+    // Destaca quem é o próximo da cadeira.
+    const next = isToday && list.find((a) => a.status === 'confirmado' && a.start + a.duration > U.nowMinutes());
     return {
       html:
-        '<div class="page-head"><button class="icon-btn" data-action="agenda.move" data-n="-1" aria-label="Dia anterior">' + icon('left') + '</button>' +
-          '<div style="text-align:center"><h1>' + (isToday ? 'Hoje' : U.WEEKDAYS_LONG[U.fromISO(date).getDay()]) + '</h1>' +
-          '<p class="muted small">' + U.longDate(date) + '</p></div>' +
-          '<button class="icon-btn" data-action="agenda.move" data-n="1" aria-label="Próximo dia">' + icon('right') + '</button></div>' +
-        (isToday ? '' : '<button class="btn compact block" style="margin-bottom:12px" data-action="agenda.today">Voltar para hoje</button>') +
-        '<p class="muted small" style="margin-bottom:10px">' + active.length + (active.length === 1 ? ' atendimento' : ' atendimentos') +
-          ' · ' + U.money(U.sum(active, (a) => a.total)) + ' previstos</p>' +
-        (list.length ? '<div class="list">' + list.map(card).join('') + '</div>' : '<p class="empty">Nenhum horário marcado neste dia.</p>'),
+        '<div class="page-head"><div><h1>' + (isToday ? 'Hoje' : U.WEEKDAYS_LONG[U.fromISO(date).getDay()]) + ', ' + U.shortDate(date) + '</h1>' +
+          '<p class="muted small">' + active.length + (active.length === 1 ? ' atendimento' : ' atendimentos') +
+          ' · ' + U.money(U.sum(active, (a) => a.total)) + ' previstos</p></div>' +
+          '<div class="row">' + (isToday ? '' : '<button class="btn compact" data-action="agenda.today">Hoje</button>') +
+          '<button class="btn compact" data-action="agenda.calendar" aria-label="Calendário">' + icon('calendar') + '<span class="wide-only">Calendário</span></button>' +
+          '<button class="icon-btn" data-action="agenda.move" data-n="-1" aria-label="Dia anterior">' + icon('left') + '</button>' +
+          '<button class="icon-btn" data-action="agenda.move" data-n="1" aria-label="Próximo dia">' + icon('right') + '</button></div></div>' +
+        (list.length ? '<div class="list">' + list.map((a) => card(a, next)).join('') + '</div>' : '<p class="empty">Nenhum horário marcado neste dia.</p>'),
       dock: '<div class="fab-wrap"><button class="btn primary block" data-action="agenda.quick">' + icon('plus') + 'Encaixe Rápido</button></div>'
     };
   }
@@ -142,7 +146,18 @@ window.AgendaView = (function () {
   const done = (message) => { UI.closeSheet(); App.render(); UI.toast(message); };
 
   UI.on('agenda.move', (el) => { date = U.addDays(date, Number(el.dataset.n)); App.render(); });
-  UI.on('agenda.today', () => { date = U.today(); App.render(); });
+  let month = null; // mês aberto no calendário
+
+  function calendarBody() {
+    const booked = new Set(Store.get().appointments.filter((a) => a.status !== 'faltou').map((a) => a.date));
+    return UI.calendar({ month, selected: date, action: 'agenda', day: (iso) => ({ dot: booked.has(iso) }) }) +
+      '<p class="small muted">O ponto marca os dias com horário agendado.</p>';
+  }
+
+  UI.on('agenda.calendar', () => { month = date.slice(0, 7); UI.openSheet('Calendário', calendarBody); });
+  UI.on('agenda.month', (el) => { month = UI.shiftMonth(month, Number(el.dataset.n)); UI.refreshSheet(); });
+  UI.on('agenda.day', (el) => { date = el.dataset.date; UI.closeSheet(); App.render(); });
+  UI.on('agenda.today',() => { date = U.today(); App.render(); });
   UI.on('agenda.pay', (el) => paySheet(el.dataset.id));
   UI.on('agenda.setPayment', (el) => {
     Store.updateAppointment(el.dataset.id, { status: 'concluido', payment: el.dataset.method });

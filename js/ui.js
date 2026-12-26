@@ -71,5 +71,36 @@ window.UI = (function () {
       '<input id="f-' + name + '" name="' + name + '" value="' + U.esc(value) + '" ' + (attrs || '') + '></div>';
   }
 
-  return { on, openSheet, refreshSheet, closeSheet, toast, confirmTap, field };
+  /**
+   * Calendário mensal. month = 'YYYY-MM'; day(iso) devolve { disabled, dot }.
+   * Os cliques disparam `${action}.day` (data-date) e `${action}.month` (data-n).
+   */
+  function calendar({ month, selected, action, day, min, max }) {
+    const [year, m] = month.split('-').map(Number);
+    const first = new Date(year, m - 1, 1, 12);
+    const total = new Date(year, m, 0).getDate();
+    const nav = (n, name, label, blocked) =>
+      '<button type="button" class="icon-btn" data-action="' + action + '.month" data-n="' + n + '" aria-label="' + label + '"' + (blocked ? ' disabled' : '') + '>' + icon(name) + '</button>';
+    let cells = '<span></span>'.repeat(first.getDay());
+    for (let d = 1; d <= total; d++) {
+      const iso = month + '-' + U.pad(d);
+      const state = day(iso);
+      cells += '<button type="button" class="cal-day num' + (iso === U.today() ? ' is-today' : '') + (state.dot ? ' has-dot' : '') + '"' +
+        ' data-action="' + action + '.day" data-date="' + iso + '" aria-pressed="' + (iso === selected) + '"' +
+        ' aria-label="' + U.longDate(iso) + '"' + (state.disabled ? ' disabled' : '') + '>' + d + '</button>';
+    }
+    const name = U.MONTHS[m - 1];
+    return '<div class="cal"><div class="cal-head">' +
+        nav(-1, 'left', 'Mês anterior', min && month <= min.slice(0, 7)) +
+        '<strong>' + name[0].toUpperCase() + name.slice(1) + ' ' + year + '</strong>' +
+        nav(1, 'right', 'Próximo mês', max && month >= max.slice(0, 7)) +
+      '</div><div class="cal-grid">' + U.WEEKDAYS.map((w) => '<span class="cal-week">' + w + '</span>').join('') + cells + '</div></div>';
+  }
+
+  const shiftMonth = (month, n) => {
+    const [y, m] = month.split('-').map(Number);
+    return U.toISO(new Date(y, m - 1 + n, 1, 12)).slice(0, 7);
+  };
+
+  return { on, openSheet, refreshSheet, closeSheet, toast, confirmTap, field, calendar, shiftMonth };
 })();

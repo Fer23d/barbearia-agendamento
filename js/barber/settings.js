@@ -32,8 +32,8 @@ window.SettingsView = (function () {
     return '<h2>Funcionamento</h2><p class="muted small" style="margin-bottom:8px">Dia desligado vira folga semanal.</p><div class="list">' +
       [1, 2, 3, 4, 5, 6, 0].map((d) => {
         const h = s.hours[d];
-        return '<div style="padding:8px 14px">' + toggle(U.WEEKDAYS_LONG[d], 'hours.' + d + '.open', h.open) +
-          (h.open ? '<div class="split" style="padding-bottom:8px">' +
+        return '<div class="hour-row">' + toggle(U.WEEKDAYS_LONG[d], 'hours.' + d + '.open', h.open) +
+          (h.open ? '<div class="split">' +
             input('Abre', 'hours.' + d + '.start', h.start, 'type="time"') +
             input('Fecha', 'hours.' + d + '.end', h.end, 'type="time"') + '</div>' : '') + '</div>';
       }).join('') + '</div>' +
@@ -64,8 +64,8 @@ window.SettingsView = (function () {
           : '') +
       '</div>' +
       '<h2>Portfólio</h2>' +
-      '<div class="grid-photos">' + photos.map((p) =>
-        '<figure class="photo">' + (p.src ? '<img src="' + U.esc(p.src) + '" alt="' + U.esc(p.caption) + '">' : '<span>' + icon('image') + '<br>' + U.esc(p.caption) + '</span>') +
+      '<div class="grid-photos admin">' + photos.map((p) =>
+        '<figure class="photo">' + (p.src ? '<img src="' + U.esc(p.src) + '" alt="' + U.esc(p.caption) + '">' : '<span>' + U.esc(p.caption) + '</span>') +
         '<button class="icon-btn" data-action="settings.removePhoto" data-id="' + p.id + '" aria-label="Remover foto">' + icon('trash') + '</button></figure>').join('') + '</div>' +
       '<label class="btn block" style="margin-top:8px;cursor:pointer">' + icon('upload') + 'Adicionar foto<input type="file" accept="image/*" class="sr-only" data-change="settings.addPhoto"></label>' +
       '<h2>Teste</h2><button class="btn block" data-action="settings.reset">' + icon('undo') + 'Restaurar dados de exemplo</button>';
@@ -76,7 +76,7 @@ window.SettingsView = (function () {
       html: '<div class="page-head"><h1>Configurações</h1></div>' +
         '<div class="tabs" role="tablist" style="margin-bottom:16px">' + Object.keys(TABS).map((k) =>
           '<button role="tab" aria-selected="' + (k === tab) + '" data-action="settings.tab" data-value="' + k + '">' + TABS[k] + '</button>').join('') + '</div>' +
-        ({ services: servicesTab, hours: hoursTab, shop: shopTab })[tab](),
+        '<div' + (tab === 'shop' || tab === 'services' ? ' class="narrow"' : '') + '>' + ({ services: servicesTab, hours: hoursTab, shop: shopTab })[tab]() + '</div>',
       dock: ''
     };
   }

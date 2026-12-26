@@ -42,17 +42,17 @@ window.FinanceView = (function () {
           '<button class="icon-btn" data-action="finance.move" data-n="1" aria-label="Próximo período">' + icon('right') + '</button></div>' +
         '<div class="stats">' +
           '<div class="stat wide"><p>Lucro líquido</p><strong class="num">' + U.money(revenue - spent) + '</strong></div>' +
-          '<div class="stat"><p>Faturamento</p><strong class="num">' + U.money(revenue) + '</strong></div>' +
-          '<div class="stat"><p>Despesas</p><strong class="num">' + U.money(spent) + '</strong></div>' +
+          '<div class="stat first"><p>Faturamento</p><strong class="num">' + U.money(revenue) + '</strong></div>' +
+          '<div class="stat last"><p>Despesas</p><strong class="num">' + U.money(spent) + '</strong></div>' +
         '</div>' +
-        '<h2>Recebido por forma de pagamento</h2><div class="list">' + methods.map((m) =>
-          '<div class="item" style="min-height:48px"><span class="grow">' + m.label + '</span><span class="num">' + U.money(m.value) + '</span></div>').join('') + '</div>' +
-        '<h2>Despesas</h2>' +
+        '<div class="cols"><section><h2>Recebido por forma de pagamento</h2><div class="list">' + methods.map((m) =>
+          '<div class="item" style="min-height:44px"><span class="grow">' + m.label + '</span><span class="num">' + U.money(m.value) + '</span></div>').join('') + '</div></section>' +
+        '<section><h2>Despesas</h2>' +
         (expenses.length ? '<div class="list">' + expenses.map((e) =>
           '<div class="item"><div class="grow"><div class="title">' + U.esc(e.desc) + '</div><div class="muted small">' + U.shortDate(e.date) + ' · ' + U.esc(e.category) + '</div></div>' +
           '<span class="num">' + U.money(e.amount) + '</span>' +
           '<button class="icon-btn" data-action="finance.remove" data-id="' + e.id + '" aria-label="Excluir despesa">' + icon('trash') + '</button></div>').join('') + '</div>'
-          : '<p class="empty">Nenhuma despesa lançada no período.</p>'),
+          : '<p class="empty">Nenhuma despesa lançada no período.</p>') + '</section></div>',
       dock: '<div class="fab-wrap"><button class="btn primary block" data-action="finance.add">' + icon('plus') + 'Lançar despesa</button></div>'
     };
   }

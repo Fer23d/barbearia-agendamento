@@ -41,7 +41,7 @@ window.ClientView = (function () {
     return '<h2>Trabalhos recentes</h2><div class="grid-photos">' + photos.map((p) =>
       '<figure class="photo">' + (p.src
         ? '<img src="' + U.esc(p.src) + '" alt="' + U.esc(p.caption) + '">'
-        : '<span>' + icon('image') + '<br>' + U.esc(p.caption) + '</span>') +
+        : '<span>' + U.esc(p.caption) + '</span>') +
       '</figure>').join('') + '</div>';
   }
 
@@ -71,18 +71,21 @@ window.ClientView = (function () {
     const slots = slotsFor(draft.date);
     return head('Data e horário', 'services') +
       '<p class="muted small">Mostrando horários com ' + U.duration(t.duration) + ' livres em sequência.</p>' +
-      '<h2 style="margin-top:16px">' + U.longDate(draft.date) + '</h2>' +
-      '<div class="days" id="days">' + days().map((d) => {
-        const date = U.fromISO(d);
-        return '<button class="day" aria-pressed="' + (d === draft.date) + '" data-action="client.day" data-date="' + d + '"' +
-          (slotsFor(d).length ? '' : ' disabled') + ' aria-label="' + U.longDate(d) + '">' +
-          '<span>' + U.WEEKDAYS[date.getDay()] + '</span><strong class="num">' + date.getDate() + '</strong>' +
-          '<span>' + U.MONTHS[date.getMonth()].slice(0, 3) + '</span></button>';
-      }).join('') + '</div>' +
-      '<h2>Horários livres</h2>' +
+      '<div class="schedule">' + calendar() +
+      '<section><h2>' + U.longDate(draft.date) + '</h2>' +
       (slots.length ? '<div class="slots">' + slots.map((s) =>
         '<button class="chip num" aria-pressed="' + (s === draft.start) + '" data-action="client.slot" data-start="' + s + '">' + U.time(s) + '</button>').join('') + '</div>'
-        : '<p class="empty">Sem horário livre neste dia. Escolha outra data.</p>');
+        : '<p class="empty">Sem horário livre neste dia. Escolha outra data.</p>') +
+      '</section></div>';
+  }
+
+  /* Só são clicáveis os dias dentro do prazo e com vaga para a duração escolhida. */
+  function calendar() {
+    const list = days();
+    return UI.calendar({
+      month: draft.month, selected: draft.date, action: 'client', min: list[0], max: list[list.length - 1],
+      day: (iso) => ({ disabled: !list.includes(iso) || !slotsFor(iso).length })
+    });
   }
 
   /* ---------- Etapa 3: confirmação ---------- */
@@ -145,14 +148,18 @@ window.ClientView = (function () {
   function dock() {
     if (draft.step !== 'services' && draft.step !== 'schedule') return '';
     const t = totals();
-    const count = chosen().length;
-    if (!count) return '';
+    const services = chosen();
+    const count = services.length;
+    // No celular a barra some sem seleção; no PC a coluna lateral continua visível.
+    if (!count) return '<aside class="dockbar is-empty"><p class="dock-title">Seu horário</p><p class="muted">Selecione um ou mais serviços.</p></aside>';
     const onSchedule = draft.step === 'schedule';
-    return '<div class="dockbar"><div class="grow">' +
-      '<div class="total num">' + U.money(t.price) + '</div>' +
+    return '<aside class="dockbar"><p class="dock-title">Seu horário</p>' +
+      '<ul class="dock-list">' + services.map((s) => '<li class="kv"><span>' + U.esc(s.name) + '</span><span class="num">' + U.money(s.price) + '</span></li>').join('') +
+        (onSchedule && draft.start !== null ? '<li class="kv muted"><span>' + U.longDate(draft.date) + '</span><span class="num">' + U.time(draft.start) + '</span></li>' : '') + '</ul>' +
+      '<div class="grow"><div class="total num">' + U.money(t.price) + '</div>' +
       '<div class="muted small">' + count + (count > 1 ? ' serviços' : ' serviço') + ' · ' + U.duration(t.duration) + '</div></div>' +
       '<button class="btn primary" data-action="client.go" data-step="' + (onSchedule ? 'confirm' : 'schedule') + '"' +
-      (onSchedule && draft.start === null ? ' disabled' : '') + '>' + (onSchedule ? 'Continuar' : 'Escolher horário') + '</button></div>';
+      (onSchedule && draft.start === null ? ' disabled' : '') + '>' + (onSchedule ? 'Continuar' : 'Escolher horário') + '</button></aside>';
   }
 
   function render() {
@@ -160,7 +167,9 @@ window.ClientView = (function () {
     if (draft.step !== 'done' && !chosen().length) draft.step = 'services';
     if (draft.step === 'confirm' && !slotsFor(draft.date).includes(draft.start)) { draft.step = 'schedule'; draft.start = null; }
     const view = { services: servicesStep, schedule: scheduleStep, confirm: confirmStep, done: doneStep }[draft.step];
-    return { html: view(), dock: dock() };
+    const html = view(); // pode voltar o passo para 'services'
+    document.body.dataset.step = draft.step;
+    return { html, dock: dock() };
   }
 
   function go(step) {
@@ -168,6 +177,7 @@ window.ClientView = (function () {
       const list = days();
       if (!list.includes(draft.date) || !slotsFor(draft.date).length) draft.date = list.find((d) => slotsFor(d).length) || list[0];
       if (!slotsFor(draft.date).includes(draft.start)) draft.start = null;
+      draft.month = draft.date.slice(0, 7);
     }
     draft.step = step;
     draft.error = '';
@@ -184,7 +194,8 @@ window.ClientView = (function () {
   });
   UI.on('client.go', (el) => go(el.dataset.step));
   UI.on('client.day', (el) => { draft.date = el.dataset.date; draft.start = null; App.render(); });
-  UI.on('client.slot', (el) => { draft.start = Number(el.dataset.start); App.render(); });
+  UI.on('client.month', (el) => { draft.month = UI.shiftMonth(draft.month, Number(el.dataset.n)); App.render(); });
+  UI.on('client.slot',(el) => { draft.start = Number(el.dataset.start); App.render(); });
   UI.on('client.field', (el) => {
     if (el.name === 'phone') el.value = U.maskPhone(el.value);
     draft[el.name] = el.value;
@@ -217,12 +228,5 @@ window.ClientView = (function () {
   });
   UI.on('client.restart', () => { draft = fresh(); go('services'); });
 
-  /* Depois de desenhar, mantém o dia escolhido visível no calendário horizontal. */
-  function afterRender() {
-    const strip = document.getElementById('days');
-    const active = strip && strip.querySelector('[aria-pressed="true"]');
-    if (active) strip.scrollLeft = active.offsetLeft - strip.offsetLeft - 2;
-  }
-
-  return { render, afterRender, CATEGORIES };
+  return { render, CATEGORIES };
 })();

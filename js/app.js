@@ -25,6 +25,7 @@ window.App = (function () {
     const r = route();
     const shop = Store.get().settings.shopName || 'Barbearia';
     document.title = shop + (r.panel ? ' · Painel' : ' · Agendamento');
+    document.body.dataset.area = r.panel ? 'panel' : 'client';
 
     document.getElementById('topbar').innerHTML =
       '<span class="brand">' + U.esc(shop) + '</span>' +
@@ -39,7 +40,6 @@ window.App = (function () {
       ? '<nav class="bottomnav" aria-label="Painel">' + TABS.map((t) =>
           '<a href="#/painel/' + t.key + '"' + (t === r.tab ? ' aria-current="page"' : '') + '>' + icon(t.icon) + '<span>' + t.label + '</span></a>').join('') + '</nav>'
       : '');
-    if (!r.panel) ClientView.afterRender();
   }
 
   UI.on('app.theme', () => { setTheme(isDark() ? 'light' : 'dark'); render(); });

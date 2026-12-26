@@ -23,9 +23,10 @@ window.ClientsView = (function () {
       : (a, b) => a.client.name.localeCompare(b.client.name, 'pt-BR'));
     if (!list.length) return '<p class="empty">' + (filter === 'missing' ? 'Nenhum cliente sumido.' : 'Nenhum cliente encontrado.') + '</p>';
     return '<div class="list">' + list.map((s) =>
-      '<div class="item"><button class="grow" style="text-align:left;min-height:44px" data-action="clients.open" data-id="' + s.client.id + '">' +
-        '<span class="title" style="display:block">' + U.esc(s.client.name) + '</span>' +
+      '<div class="item hover"><button class="grow" style="text-align:left;min-height:40px" data-action="clients.open" data-id="' + s.client.id + '">' +
+        '<span class="title block-text">' + U.esc(s.client.name) + '</span>' +
         '<span class="muted small">' + (s.last ? 'Último corte há ' + s.idle + (s.idle === 1 ? ' dia' : ' dias') : 'Sem atendimento concluído') + '</span></button>' +
+        '<span class="col-phone muted num">' + U.esc(s.client.phone) + '</span>' +
         (s.missing && s.client.phone
           ? '<a class="btn compact" style="min-height:44px" target="_blank" rel="noopener" href="' + reactivationLink(s) + '">' + icon('message') + 'Chamar</a>'
           : '<span class="muted">' + icon('right') + '</span>') +
@@ -37,11 +38,11 @@ window.ClientsView = (function () {
     return {
       html:
         '<div class="page-head"><h1>Clientes</h1><button class="btn compact" data-action="clients.new">' + icon('plus') + 'Novo</button></div>' +
-        '<label class="sr-only" for="search">Buscar cliente</label>' +
+        '<div class="toolbar"><label class="sr-only" for="search">Buscar cliente</label>' +
         '<input id="search" type="search" placeholder="Buscar por nome ou telefone" value="' + U.esc(query) + '" data-input="clients.search">' +
-        '<div class="segmented" style="margin:12px 0">' +
+        '<div class="segmented">' +
           '<button aria-pressed="' + (filter === 'all') + '" data-action="clients.filter" data-value="all">Todos (' + Store.get().clients.length + ')</button>' +
-          '<button aria-pressed="' + (filter === 'missing') + '" data-action="clients.filter" data-value="missing">Sumidos +25 dias (' + missing + ')</button></div>' +
+          '<button aria-pressed="' + (filter === 'missing') + '" data-action="clients.filter" data-value="missing">Sumidos +25 dias (' + missing + ')</button></div></div>' +
         '<div id="client-rows">' + rows() + '</div>',
       dock: ''
     };
