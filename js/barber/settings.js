@@ -29,6 +29,13 @@ window.SettingsView = (function () {
       }).join('');
   }
 
+  function stockLine(p) {
+    if (p.stock == null) return '<span class="muted small block-text">Estoque não informado</span>';
+    const missing = Store.reserved(p.id) - p.stock;
+    return '<span class="small block-text' + (missing > 0 || !p.stock ? ' missing' : ' muted') + '">' + (p.stock ? p.stock + ' em estoque' : 'Esgotado') +
+      (missing > 0 ? ' · pedidos pedem ' + Store.reserved(p.id) + ', faltam ' + missing : '') + '</span>';
+  }
+
   function productsTab() {
     const products = Store.get().products;
     return '<button class="btn primary block" data-action="settings.editProduct">' + icon('plus') + 'Novo produto</button>' +
@@ -37,7 +44,7 @@ window.SettingsView = (function () {
         if (!list.length) return '';
         return '<h2>Para ' + cat.toLowerCase() + '</h2><div class="list">' + list.map((p) =>
           '<button class="item" data-action="settings.editProduct" data-id="' + p.id + '">' +
-          '<span class="grow"><span class="title" style="display:block">' + U.esc(p.name) + '</span><span class="muted small">' + U.esc(p.text) + (p.active ? '' : ' · Oculto') + '</span></span>' +
+          '<span class="grow"><span class="title" style="display:block">' + U.esc(p.name) + '</span><span class="muted small">' + U.esc(p.text) + (p.active ? '' : ' · Oculto') + '</span>' + stockLine(p) + '</span>' +
           '<span class="num">' + U.money(p.price) + '</span><span class="muted">' + icon('right') + '</span></button>').join('') + '</div>';
       }).join('');
   }
@@ -48,6 +55,7 @@ window.SettingsView = (function () {
       '<div class="field"><span class="label">Para</span><div class="chips">' + PRODUCT_CATEGORIES.map((c) =>
         '<button type="button" class="chip" aria-pressed="' + (c === item.category) + '" data-action="settings.productCategory" data-value="' + c + '">' + c + '</button>').join('') + '</div></div>' +
       UI.field('Preço (R$)', 'price', item.price, 'type="number" min="0" step="0.01" inputmode="decimal" data-input="settings.productField"') +
+      UI.field('Estoque (quantas unidades você tem)', 'stock', item.stock == null ? '' : item.stock, 'type="number" min="0" step="1" inputmode="numeric" placeholder="Deixe vazio para não controlar" data-input="settings.productField"') +
       UI.field('Descrição curta', 'text', item.text, 'maxlength="80" data-input="settings.productField"') +
       '<label class="toggle"><span>Visível para clientes</span><input type="checkbox" data-change="settings.productActive"' + (item.active ? ' checked' : '') + '></label>' +
       (item.error ? '<p class="error" role="alert">' + item.error + '</p>' : '') +
@@ -71,7 +79,12 @@ window.SettingsView = (function () {
       item.error = 'Preencha o nome e o preço.';
       return UI.refreshSheet();
     }
-    const data = { name, category: item.category, price, text: String(item.text).trim(), active: item.active };
+    const stock = item.stock == null || item.stock === '' ? null : Number(item.stock);
+    if (stock !== null && !(Number.isInteger(stock) && stock >= 0)) {
+      item.error = 'O estoque precisa ser um número inteiro.';
+      return UI.refreshSheet();
+    }
+    const data = { name, category: item.category, price, stock, text: String(item.text).trim(), active: item.active };
     if (item.id) data.id = item.id;
     Store.saveProduct(data);
     UI.closeSheet();

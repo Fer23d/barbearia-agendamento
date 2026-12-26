@@ -58,6 +58,7 @@ window.AgendaView = (function () {
           '<button class="btn compact" data-action="agenda.calendar" aria-label="Calendário">' + icon('calendar') + '<span class="wide-only">Calendário</span></button>' +
           '<button class="icon-btn" data-action="agenda.move" data-n="-1" aria-label="Dia anterior">' + icon('left') + '</button>' +
           '<button class="icon-btn" data-action="agenda.move" data-n="1" aria-label="Próximo dia">' + icon('right') + '</button></div></div>' +
+        (Store.get().orders.length ? '<a class="btn block orders-alert" href="#/painel/financeiro">Pedidos de produtos aguardando pagamento: ' + Store.get().orders.length + '</a>' : '') +
         (list.length ? '<div class="list">' + list.map((a) => card(a, next)).join('') + '</div>' : '<p class="empty">Nenhum horário marcado neste dia.</p>'),
       dock: '<div class="fab-wrap"><button class="btn primary block" data-action="agenda.quick">' + icon('plus') + 'Encaixe Rápido</button></div>'
     };
@@ -128,8 +129,9 @@ window.AgendaView = (function () {
         products.map((p, i) => '<div class="row"><span class="grow">' + U.esc(p.name) + '</span><span class="num">' + U.money(p.price) + '</span>' +
           '<button class="icon-btn" data-action="agenda.dropProduct" data-id="' + id + '" data-index="' + i + '" aria-label="Não levou ' + U.esc(p.name) + '">' + icon('x') + '</button></div>').join('') +
         '<div class="kv"><strong>Total</strong><strong class="num">' + U.money(fullTotal(a)) + '</strong></div></div>' +
+        Store.shortages(products).map((s) => '<p class="error" role="alert">Vai faltar ' + s.missing + ' de ' + U.esc(s.name) + ' (estoque ' + s.have + '). Ajuste o estoque ou tire o produto.</p>').join('') +
         Object.keys(PAYMENTS).map((key) =>
-          '<button class="btn block" data-action="agenda.setPayment" data-id="' + id + '" data-method="' + key + '">' + PAYMENTS[key] + '</button>').join('');
+          '<button class="btn block" data-action="agenda.setPayment" data-id="' + id + '" data-method="' + key + '"' + (Store.shortages(products).length ? ' disabled' : '') + '>' + PAYMENTS[key] + '</button>').join('');
     });
   }
 

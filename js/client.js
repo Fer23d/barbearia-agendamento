@@ -134,7 +134,7 @@ window.ClientView = (function () {
   }
 
   /* ---------- Etapa 3: confirmação ---------- */
-  const chosenProducts = () => draft.products.map(Store.product).filter((p) => p && p.active).map((p) => ({ name: p.name, price: p.price, qty: 1 }));
+  const chosenProducts = () => draft.products.map(Store.product).filter((p) => p && p.active && Store.stockOf(p.id) > 0).map((p) => ({ name: p.name, price: p.price, qty: 1 }));
 
   function offer() {
     const list = Store.get().products.filter((p) => p.active);
@@ -145,8 +145,8 @@ window.ClientView = (function () {
       '<div class="offer-actions"><button type="button" class="btn" aria-expanded="' + open + '" data-action="client.offer">' + icon('plus') + 'Adicionar produtos</button>' +
         '<a class="btn" href="#/produtos">Conhecer nossos produtos</a></div>' +
       (open ? '<div class="list">' + list.map((p) =>
-        '<button type="button" class="item" aria-pressed="' + draft.products.includes(p.id) + '" data-action="client.product" data-id="' + p.id + '">' +
-          '<span class="check">' + icon('check') + '</span><span class="grow"><span class="title" style="display:block">' + U.esc(p.name) + '</span><span class="muted small">' + U.esc(p.text) + '</span></span>' +
+        '<button type="button" class="item" aria-pressed="' + draft.products.includes(p.id) + '" data-action="client.product" data-id="' + p.id + '"' + (Store.stockOf(p.id) > 0 ? '' : ' disabled') + '>' +
+          '<span class="check">' + icon('check') + '</span><span class="grow"><span class="title" style="display:block">' + U.esc(p.name) + '</span><span class="muted small">' + (Store.stockOf(p.id) > 0 ? U.esc(p.text) : 'Esgotado') + '</span></span>' +
           '<strong class="num">' + U.money(p.price) + '</strong></button>').join('') + '</div>' : '') +
     '</section>';
   }
@@ -295,7 +295,7 @@ window.ClientView = (function () {
       draft.start = null;
       return go('schedule');
     } else {
-      const appt = Store.addAppointment({ name, phone: draft.phone, serviceIds: chosen().map((s) => s.id), date: draft.date, start: draft.start, source: 'online', obs: draft.obs.trim(), productIds: draft.products });
+      const appt = Store.addAppointment({ name, phone: draft.phone, serviceIds: chosen().map((s) => s.id), date: draft.date, start: draft.start, source: 'online', obs: draft.obs.trim(), productIds: draft.products.filter((id) => Store.stockOf(id) > 0) });
       draft.doneId = appt.id;
       return go('done');
     }

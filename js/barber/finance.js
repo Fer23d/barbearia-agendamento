@@ -63,10 +63,45 @@ window.FinanceView = (function () {
           '<span class="num">' + U.money(e.amount) + '</span>' +
           '<button class="icon-btn" data-action="finance.remove" data-id="' + e.id + '" aria-label="Excluir despesa">' + icon('trash') + '</button></div>').join('') + '</div>'
           : '<p class="empty">Nenhuma despesa lançada no período.</p>') + '</section></div>' +
-        salesSection(),
+        ordersSection() + salesSection(),
       dock: '<div class="fab-wrap"><button class="btn primary block" data-action="finance.add">' + icon('plus') + 'Lançar despesa</button></div>'
     };
   }
+
+  const orderTotal = (o) => U.sum(o.items, (i) => i.price * i.qty);
+  const shortText = (items) => Store.shortages(items).map((s) => 'Vai faltar ' + s.missing + ' de ' + U.esc(s.name) + ' (pedido ' + s.want + ', estoque ' + s.have + ')').join('. ');
+
+  function ordersSection() {
+    const orders = Store.get().orders;
+    if (!orders.length) return '';
+    return '<div class="section-head"><h2>Pedidos aguardando pagamento · ' + orders.length + '</h2></div><div class="list">' + orders.map((o) => {
+      const short = shortText(o.items);
+      return '<div class="order"><div class="row"><div class="grow"><div class="title">' + U.esc(o.name) + '</div>' +
+        '<div class="muted small">' + U.shortDate(o.date) + ' · ' + U.esc(o.phone) + '</div>' +
+        '<div class="small">' + o.items.map((i) => i.qty + 'x ' + U.esc(i.name)).join(', ') + '</div></div>' +
+        '<strong class="num">' + U.money(orderTotal(o)) + '</strong></div>' +
+        (short ? '<p class="error">' + short + '.</p>' : '') +
+        '<div class="row"><button class="btn compact" data-action="finance.payOrder" data-id="' + o.id + '"' + (short ? ' disabled' : '') + '>Confirmar pagamento</button>' +
+        '<button class="btn compact" data-action="finance.cancelOrder" data-id="' + o.id + '">Cancelar pedido</button></div></div>';
+    }).join('') + '</div>';
+  }
+
+  UI.on('finance.payOrder', (el) => {
+    const id = el.dataset.id;
+    UI.openSheet('Como foi pago?', () => Object.keys(AgendaView.PAYMENTS).map((k) =>
+      '<button class="btn block" data-action="finance.confirmOrder" data-id="' + id + '" data-method="' + k + '">' + AgendaView.PAYMENTS[k] + '</button>').join(''));
+  });
+  UI.on('finance.confirmOrder', (el) => {
+    const ok = Store.payOrder(el.dataset.id, el.dataset.method);
+    UI.closeSheet();
+    App.render();
+    UI.toast(ok ? 'Pago. Estoque atualizado.' : 'Não há estoque suficiente.');
+  });
+  UI.on('finance.cancelOrder', (el) => {
+    if (!UI.confirmTap(el, 'Toque de novo para cancelar')) return;
+    Store.removeOrder(el.dataset.id);
+    App.render();
+  });
 
   function salesSection() {
     const sales = Store.productSales().filter((s) => inPeriod(s.date)).sort((a, b) => b.date.localeCompare(a.date));
@@ -100,6 +135,8 @@ window.FinanceView = (function () {
     const p = Store.product(sale.productId);
     const qty = Math.floor(Number(sale.qty));
     if (!p || !(qty >= 1)) { sale.error = 'Escolha o produto e a quantidade.'; return UI.refreshSheet(); }
+    const short = Store.shortages([{ id: p.id, qty }])[0];
+    if (short) { sale.error = 'Temos ' + short.have + ' em estoque. Faltam ' + short.missing + '.'; return UI.refreshSheet(); }
     Store.addSale({ date: U.today(), productId: p.id, name: p.name, price: p.price, qty, method: sale.method });
     UI.closeSheet();
     App.render();

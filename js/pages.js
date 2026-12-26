@@ -11,7 +11,7 @@ window.PagesView = (function () {
     ['1. Sobre estes termos', 'Estes termos valem para o uso do site de agendamento da Barbearia Gomes. Ao confirmar um horário, você concorda com eles.'],
     ['2. Agendamento', 'Escolha os serviços, a data e o horário e informe seu nome completo e um WhatsApp válido. Você é responsável por informar dados corretos.'],
     ['3. Fase de demonstração', 'O site ainda está em testes e o agendamento fica salvo apenas no seu aparelho. O horário só está garantido depois que a barbearia responder ao resumo enviado pelo WhatsApp.'],
-    ['4. Preços e duração', 'Valem os preços mostrados no momento do agendamento. A duração é uma estimativa e pode variar conforme o atendimento. Se você quiser um serviço diferente do reservado, o valor e o horário podem mudar. Produtos reservados junto com o horário são pagos na barbearia.'],
+    ['4. Preços e duração', 'Valem os preços mostrados no momento do agendamento. A duração é uma estimativa e pode variar conforme o atendimento. Se você quiser um serviço diferente do reservado, o valor e o horário podem mudar. Produtos reservados junto com o horário ou pedidos pelo carrinho são pagos na barbearia e dependem do estoque.'],
     ['5. Sinal via Pix', 'Alguns horários podem pedir um sinal. Quando houver, o valor aparece antes da confirmação. As condições de devolução devem ser combinadas com a barbearia antes do pagamento, respeitados os direitos previstos no Código de Defesa do Consumidor.'],
     ['6. Atrasos, remarcação e cancelamento', 'Se não puder vir ou for se atrasar, avise pelo WhatsApp o quanto antes. Com atraso, o atendimento pode precisar ser ajustado ou remarcado para não prejudicar o próximo cliente.'],
     ['7. Saúde e cuidados', 'Antes do atendimento, informe alergias, sensibilidades ou problemas na pele e no couro cabeludo, principalmente em caso de química, como platinado e luzes.'],
@@ -22,7 +22,7 @@ window.PagesView = (function () {
   ];
   const PRIVACY = [
     ['1. Quem cuida dos dados', 'A Barbearia Gomes é a responsável pelos dados que você enviar para agendar um horário, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).'],
-    ['2. Quais dados', 'Nome completo, número de WhatsApp, serviços, data e horário escolhidos, histórico de atendimentos (usado no cartão fidelidade) e observações sobre o atendimento, como preferências de corte ou alergias informadas por você.'],
+    ['2. Quais dados', 'Nome completo, número de WhatsApp, serviços, data e horário escolhidos, produtos pedidos, histórico de atendimentos (usado no cartão fidelidade) e observações sobre o atendimento, como preferências de corte ou alergias informadas por você.'],
     ['3. Para que usamos', 'Para reservar e confirmar seu horário, falar com você sobre o atendimento, controlar o cartão fidelidade e, se você for cliente, convidar você a voltar. Você pode pedir para não receber esses convites.'],
     ['4. Onde ficam', 'Nesta fase, os dados ficam no navegador do seu aparelho, e o site não os envia a um servidor. A escolha de tema claro ou escuro também fica salva no aparelho. O site não usa cookies de publicidade nem ferramentas de análise.'],
     ['5. Compartilhamento', 'A barbearia recebe o resumo quando você o envia pelo WhatsApp. Não vendemos seus dados. O site é hospedado no GitHub Pages e usa fontes do Google, e essas empresas podem registrar dados técnicos do acesso, como o endereço IP. O WhatsApp tem a própria política.'],
@@ -36,20 +36,26 @@ window.PagesView = (function () {
   function products() {
     const s = Store.get().settings;
     const list = Store.get().products.filter((p) => p.active);
-    return (ClientView.isConfirming() ? '<a class="btn primary back-booking" href="#/cliente">' + icon('left') + 'Voltar ao meu agendamento</a>' : '') +
-      '<p class="lead">Vendemos na barbearia. Reserve junto com o seu horário ou pergunte na hora qual combina com você.</p>' +
+    const n = CartView.count();
+    return (n ? '<a class="btn primary back-booking" href="#/carrinho">Ver carrinho (' + n + (n === 1 ? ' item)' : ' itens)') + '</a> ' : '') +
+      (ClientView.isConfirming() ? '<a class="btn primary back-booking" href="#/cliente">' + icon('left') + 'Voltar ao meu agendamento</a>' : '') +
+      '<p class="lead">Vendemos na barbearia. Compre pelo carrinho e retire na barbearia, ou reserve junto com o seu horário.</p>' +
       ['Cabelo', 'Barba'].map((group) => {
         const items = list.filter((p) => p.category === group);
         if (!items.length) return '';
         return '<h2 class="title-lg group">Para ' + group.toLowerCase() + '</h2><div class="cards products">' +
           items.map((p) => '<section class="card"><h3>' + U.esc(p.name) + '</h3><p>' + U.esc(p.text) + '</p>' +
-            '<p class="price num">' + U.money(p.price) + '</p></section>').join('') + '</div>';
+            '<p class="price num">' + U.money(p.price) + '</p>' +
+            (Store.stockOf(p.id) > 0
+              ? '<button class="btn compact add-cart" data-action="cart.add" data-id="' + p.id + '">' + icon('plus') + 'Adicionar ao carrinho</button>'
+              : '<button class="btn compact add-cart" disabled>Esgotado</button>') + '</section>').join('') + '</div>';
       }).join('') +
       (s.whatsapp ? '<a class="btn primary" target="_blank" rel="noopener" href="' + U.whatsapp(s.whatsapp, 'Olá! Quero saber sobre os produtos.') + '">' + icon('message') + 'Perguntar no WhatsApp</a>' : '');
   }
 
   const PAGES = {
     produtos: { title: 'Produtos', lead: 'Para cuidar do cabelo e da barba em casa.', photo: 'Produtos' },
+    carrinho: { title: 'Carrinho', lead: 'Compre só os produtos e retire na barbearia.', photo: 'Produtos' },
     sobre: { title: 'Sobre nós', lead: 'Quem atende você e como a gente trabalha.', photo: 'capa' },
     contato: { title: 'Contato', lead: 'Fale com a barbearia e veja quando abrimos.', photo: 'sobre' },
     termos: { title: 'Termos de uso', lead: 'As regras para agendar pelo site.', photo: 'combos', doc: TERMS },
@@ -93,7 +99,7 @@ window.PagesView = (function () {
           '<h1>' + page.title + '</h1><p>' + page.lead + '</p></div></header>' +
         '<div class="page-body"><div class="wrap page-grid">' +
           '<aside><nav class="page-menu" aria-label="Páginas">' + menu + '</nav>' + index + '</aside>' +
-          '<div class="page-content">' + (page.doc ? article(page.doc) : key === 'sobre' ? about() : key === 'produtos' ? products() : contact()) + '</div>' +
+          '<div class="page-content">' + (page.doc ? article(page.doc) : key === 'sobre' ? about() : key === 'produtos' ? products() : key === 'carrinho' ? CartView.body() : contact()) + '</div>' +
         '</div></div>' + ClientView.footer(),
       dock: ''
     };

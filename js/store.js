@@ -13,6 +13,7 @@ window.Store = (function () {
         if (saved.settings.shopName === 'Barbearia') saved.settings.shopName = 'Barbearia Gomes'; // nome de exemplo antigo
         saved.products = saved.products || window.SeedProducts();
         saved.sales = saved.sales || [];
+        saved.orders = saved.orders || [];
         return saved;
       }
     } catch (e) { /* armazenamento indisponível ou corrompido: recomeça do exemplo */ }
@@ -82,11 +83,17 @@ window.Store = (function () {
   }
 
   function updateAppointment(id, patch) {
-    Object.assign(appointment(id), patch);
+    const a = Object.assign(appointment(id), patch);
+    // O estoque só baixa com o pagamento confirmado; desfazer o pagamento devolve.
+    const paid = a.status === 'concluido' && a.payment;
+    if (paid && !a.stockTaken) a.stockTaken = takeStock(a.products || []);
+    if (!paid && a.stockTaken) { giveStock(a.stockTaken); delete a.stockTaken; }
     save();
   }
 
   function removeAppointment(id) {
+    const gone = appointment(id);
+    if (gone && gone.stockTaken) giveStock(gone.stockTaken);
     state.appointments = state.appointments.filter((a) => a.id !== id);
     save();
   }
@@ -126,14 +133,69 @@ window.Store = (function () {
     save(); // vendas guardam cópia do nome e do preço
   }
 
+  /* Estoque vazio (null) quer dizer "não informado": não limita nem baixa nada. */
+  const stockOf = (id) => {
+    const p = product(id);
+    return p && p.stock != null ? p.stock : Infinity;
+  };
+
+  /* O que não dá para entregar: [{ name, want, have, missing }] */
+  function shortages(items) {
+    const want = {};
+    (items || []).forEach((i) => { want[i.id] = (want[i.id] || 0) + i.qty; });
+    return Object.keys(want).filter((id) => want[id] > stockOf(id))
+      .map((id) => ({ id, name: product(id).name, want: want[id], have: stockOf(id), missing: want[id] - stockOf(id) }));
+  }
+
+  function takeStock(items) {
+    return items.filter((i) => stockOf(i.id) !== Infinity).map((i) => {
+      const qty = Math.min(i.qty, product(i.id).stock);
+      product(i.id).stock -= qty;
+      return { id: i.id, qty };
+    });
+  }
+
+  const giveStock = (taken) => taken.forEach((t) => {
+    if (stockOf(t.id) !== Infinity) product(t.id).stock += t.qty;
+  });
+
+  /* Quantidade já pedida e ainda não paga (carrinho + horários marcados). */
+  const reserved = (id) => U.sum(
+    state.orders.concat(state.appointments.filter((a) => a.status === 'confirmado'))
+      .flatMap((x) => x.items || x.products || []).filter((i) => i.id === id),
+    (i) => i.qty);
+
   function addSale(data) {
-    state.sales.push(Object.assign({ id: U.uid() }, data));
+    state.sales.push(Object.assign({ id: U.uid(), stockTaken: takeStock([{ id: data.productId, qty: data.qty }]) }, data));
     save();
   }
 
   function removeSale(id) {
+    const gone = state.sales.find((s) => s.id === id);
+    if (gone && gone.stockTaken) giveStock(gone.stockTaken);
     state.sales = state.sales.filter((s) => s.id !== id);
     save();
+  }
+
+  /* Pedidos feitos pelo carrinho, esperando o barbeiro confirmar o pagamento. */
+  function addOrder({ name, phone, items }) {
+    const order = { id: U.uid(), date: U.today(), name, phone, items };
+    state.orders.push(order);
+    save();
+    return order;
+  }
+
+  function removeOrder(id) {
+    state.orders = state.orders.filter((o) => o.id !== id);
+    save();
+  }
+
+  function payOrder(id, method) {
+    const order = state.orders.find((o) => o.id === id);
+    if (!order || shortages(order.items).length) return false;
+    order.items.forEach((i) => addSale({ date: U.today(), productId: i.id, name: i.name, price: i.price, qty: i.qty, method, client: order.name }));
+    removeOrder(id);
+    return true;
   }
 
   /* Produtos vendidos: os levados em atendimentos pagos e os do balcão. */
@@ -175,6 +237,7 @@ window.Store = (function () {
     KEY, get, save, reload, reset, service, client, appointment, findClient, upsertClient, depositFor,
     addAppointment, updateAppointment, removeAppointment, saveService, removeService,
     addExpense, removeExpense, loadHistory,
-    product, productsTotal, saveProduct, removeProduct, addSale, removeSale, productSales, revenueEntries, visits, clientSummary
+    product, productsTotal, saveProduct, removeProduct, addSale, removeSale, productSales,
+    stockOf, shortages, reserved, addOrder, removeOrder, payOrder, revenueEntries, visits, clientSummary
   };
 })();

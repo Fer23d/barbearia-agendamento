@@ -82,7 +82,7 @@ window.Seed = function () {
     { id: 'e2', date: U.today(), desc: 'Caixa de lâminas', category: 'Lâminas', amount: 32.9 }
   ];
 
-  const data = { version: 1, settings, services, clients, appointments, expenses, products: window.SeedProducts(), sales: [] };
+  const data = { version: 1, settings, services, clients, appointments, expenses, products: window.SeedProducts(), sales: [], orders: [] };
   window.SeedHistory(data);
   return data;
 };

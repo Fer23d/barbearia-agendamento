@@ -34,6 +34,7 @@ window.App = (function () {
       '<nav class="segmented" aria-label="Alternar visão">' +
         '<a href="#/cliente" aria-pressed="' + !r.panel + '">Cliente</a>' +
         '<a href="#/painel/agenda" aria-pressed="' + r.panel + '">Barbeiro</a></nav>' +
+      (!r.panel && CartView.count() ? '<a class="btn compact cart-link" href="#/carrinho" aria-label="Carrinho">' + icon('cart') + '<span class="wide-only">Carrinho</span> ' + CartView.count() + '</a>' : '') +
       (r.panel ? '<button class="icon-btn" data-action="app.theme" aria-label="' + (isDark() ? 'Usar tema claro' : 'Usar tema escuro') + '">' + icon(isDark() ? 'sun' : 'moon') + '</button>' : '');
 
     const page = r.panel ? r.tab.view.render() : r.page ? PagesView.render(r.page) : ClientView.render();
