@@ -62,10 +62,54 @@ window.FinanceView = (function () {
           '<div class="item"><div class="grow"><div class="title">' + U.esc(e.desc) + '</div><div class="muted small">' + U.shortDate(e.date) + ' · ' + U.esc(e.category) + '</div></div>' +
           '<span class="num">' + U.money(e.amount) + '</span>' +
           '<button class="icon-btn" data-action="finance.remove" data-id="' + e.id + '" aria-label="Excluir despesa">' + icon('trash') + '</button></div>').join('') + '</div>'
-          : '<p class="empty">Nenhuma despesa lançada no período.</p>') + '</section></div>',
+          : '<p class="empty">Nenhuma despesa lançada no período.</p>') + '</section></div>' +
+        salesSection(),
       dock: '<div class="fab-wrap"><button class="btn primary block" data-action="finance.add">' + icon('plus') + 'Lançar despesa</button></div>'
     };
   }
+
+  function salesSection() {
+    const sales = Store.productSales().filter((s) => inPeriod(s.date)).sort((a, b) => b.date.localeCompare(a.date));
+    return '<div class="section-head"><h2>Vendas de produtos · <span class="num">' + U.money(U.sum(sales, (s) => s.price * s.qty)) + '</span></h2>' +
+      '<button class="btn compact" data-action="finance.sell">' + icon('plus') + 'Registrar venda</button></div>' +
+      (sales.length ? '<div class="list">' + sales.map((s) =>
+        '<div class="item"><div class="grow"><div class="title">' + (s.qty > 1 ? s.qty + 'x ' : '') + U.esc(s.name) + '</div>' +
+        '<div class="muted small">' + U.shortDate(s.date) + ' · ' + AgendaView.PAYMENTS[s.method] + ' · ' + U.esc(s.client || 'Balcão') + '</div></div>' +
+        '<span class="num">' + U.money(s.price * s.qty) + '</span>' +
+        (s.id ? '<button class="icon-btn" data-action="finance.removeSale" data-id="' + s.id + '" aria-label="Excluir venda">' + icon('trash') + '</button>' : '') + '</div>').join('') + '</div>'
+        : '<p class="empty">Nenhum produto vendido no período.</p>');
+  }
+
+  let sale = null; // venda de balcão sendo registrada
+  function saleBody() {
+    const chosen = Store.product(sale.productId);
+    return '<form class="stack" data-submit="finance.saveSale" novalidate style="gap:16px">' +
+      '<div class="field"><span class="label">Produto</span><div class="chips">' + Store.get().products.filter((p) => p.active).map((p) =>
+        '<button type="button" class="chip" aria-pressed="' + (p.id === sale.productId) + '" data-action="finance.saleProduct" data-id="' + p.id + '">' + U.esc(p.name) + '</button>').join('') + '</div></div>' +
+      UI.field('Quantidade', 'qty', sale.qty, 'type="number" min="1" step="1" inputmode="numeric" data-input="finance.saleField"') +
+      '<div class="field"><span class="label">Pagamento</span><div class="chips">' + Object.keys(AgendaView.PAYMENTS).map((k) =>
+        '<button type="button" class="chip" aria-pressed="' + (k === sale.method) + '" data-action="finance.saleMethod" data-value="' + k + '">' + AgendaView.PAYMENTS[k] + '</button>').join('') + '</div></div>' +
+      (sale.error ? '<p class="error" role="alert">' + sale.error + '</p>' : '') +
+      '<button class="btn primary block">Salvar venda' + (chosen ? ' · ' + U.money(chosen.price) + ' cada' : '') + '</button></form>';
+  }
+  UI.on('finance.sell', () => { sale = { productId: null, qty: 1, method: 'pix', error: '' }; UI.openSheet('Venda de produto', saleBody); });
+  UI.on('finance.saleProduct', (el) => { sale.productId = el.dataset.id; UI.refreshSheet(); });
+  UI.on('finance.saleMethod', (el) => { sale.method = el.dataset.value; UI.refreshSheet(); });
+  UI.on('finance.saleField', (el) => { sale[el.name] = el.value; });
+  UI.on('finance.saveSale', () => {
+    const p = Store.product(sale.productId);
+    const qty = Math.floor(Number(sale.qty));
+    if (!p || !(qty >= 1)) { sale.error = 'Escolha o produto e a quantidade.'; return UI.refreshSheet(); }
+    Store.addSale({ date: U.today(), productId: p.id, name: p.name, price: p.price, qty, method: sale.method });
+    UI.closeSheet();
+    App.render();
+    UI.toast('Venda registrada');
+  });
+  UI.on('finance.removeSale', (el) => {
+    if (!UI.confirmTap(el, icon('check'))) return UI.toast('Toque de novo para excluir');
+    Store.removeSale(el.dataset.id);
+    App.render();
+  });
 
   function formBody() {
     return '<form class="stack" data-submit="finance.save" novalidate style="gap:16px">' +

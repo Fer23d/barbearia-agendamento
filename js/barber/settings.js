@@ -3,7 +3,9 @@ window.SettingsView = (function () {
   let tab = 'services';
   let form = null; // serviço em edição
 
-  const TABS = { services: 'Serviços', hours: 'Horários', shop: 'Barbearia' };
+  const TABS = { services: 'Serviços', products: 'Produtos', hours: 'Horários', shop: 'Barbearia' };
+  let item = null; // produto em edição
+  const PRODUCT_CATEGORIES = ['Cabelo', 'Barba'];
   const settings = () => Store.get().settings;
 
   function toggle(label, path, checked) {
@@ -26,6 +28,62 @@ window.SettingsView = (function () {
           '<span class="num">' + U.money(s.price) + '</span><span class="muted">' + icon('right') + '</span></button>').join('') + '</div>';
       }).join('');
   }
+
+  function productsTab() {
+    const products = Store.get().products;
+    return '<button class="btn primary block" data-action="settings.editProduct">' + icon('plus') + 'Novo produto</button>' +
+      PRODUCT_CATEGORIES.map((cat) => {
+        const list = products.filter((p) => p.category === cat);
+        if (!list.length) return '';
+        return '<h2>Para ' + cat.toLowerCase() + '</h2><div class="list">' + list.map((p) =>
+          '<button class="item" data-action="settings.editProduct" data-id="' + p.id + '">' +
+          '<span class="grow"><span class="title" style="display:block">' + U.esc(p.name) + '</span><span class="muted small">' + U.esc(p.text) + (p.active ? '' : ' · Oculto') + '</span></span>' +
+          '<span class="num">' + U.money(p.price) + '</span><span class="muted">' + icon('right') + '</span></button>').join('') + '</div>';
+      }).join('');
+  }
+
+  function productBody() {
+    return '<form class="stack" data-submit="settings.saveProduct" novalidate style="gap:16px">' +
+      UI.field('Nome', 'name', item.name, 'data-input="settings.productField"') +
+      '<div class="field"><span class="label">Para</span><div class="chips">' + PRODUCT_CATEGORIES.map((c) =>
+        '<button type="button" class="chip" aria-pressed="' + (c === item.category) + '" data-action="settings.productCategory" data-value="' + c + '">' + c + '</button>').join('') + '</div></div>' +
+      UI.field('Preço (R$)', 'price', item.price, 'type="number" min="0" step="0.01" inputmode="decimal" data-input="settings.productField"') +
+      UI.field('Descrição curta', 'text', item.text, 'maxlength="80" data-input="settings.productField"') +
+      '<label class="toggle"><span>Visível para clientes</span><input type="checkbox" data-change="settings.productActive"' + (item.active ? ' checked' : '') + '></label>' +
+      (item.error ? '<p class="error" role="alert">' + item.error + '</p>' : '') +
+      '<button class="btn primary block">Salvar produto</button>' +
+      (item.id ? '<button type="button" class="btn block" data-action="settings.removeProduct">' + icon('trash') + 'Excluir produto</button>' : '') +
+    '</form>';
+  }
+
+  UI.on('settings.editProduct', (el) => {
+    const p = el.dataset.id && Store.product(el.dataset.id);
+    item = p ? Object.assign({ error: '' }, p) : { name: '', category: 'Cabelo', price: '', text: '', active: true, error: '' };
+    UI.openSheet(p ? 'Editar produto' : 'Novo produto', productBody);
+  });
+  UI.on('settings.productField', (el) => { item[el.name] = el.value; });
+  UI.on('settings.productActive', (el) => { item.active = el.checked; });
+  UI.on('settings.productCategory', (el) => { item.category = el.dataset.value; UI.refreshSheet(); });
+  UI.on('settings.saveProduct', () => {
+    const name = String(item.name).trim();
+    const price = Number(item.price);
+    if (!name || item.price === '' || !(price >= 0)) {
+      item.error = 'Preencha o nome e o preço.';
+      return UI.refreshSheet();
+    }
+    const data = { name, category: item.category, price, text: String(item.text).trim(), active: item.active };
+    if (item.id) data.id = item.id;
+    Store.saveProduct(data);
+    UI.closeSheet();
+    App.render();
+    UI.toast('Produto salvo');
+  });
+  UI.on('settings.removeProduct', (el) => {
+    if (!UI.confirmTap(el, 'Toque de novo para excluir')) return;
+    Store.removeProduct(item.id);
+    UI.closeSheet();
+    App.render();
+  });
 
   function hoursTab() {
     const s = settings();
@@ -70,7 +128,7 @@ window.SettingsView = (function () {
       html: '<div class="page-head"><h1>Configurações</h1></div>' +
         '<div class="tabs" role="tablist" style="margin-bottom:16px">' + Object.keys(TABS).map((k) =>
           '<button role="tab" aria-selected="' + (k === tab) + '" data-action="settings.tab" data-value="' + k + '">' + TABS[k] + '</button>').join('') + '</div>' +
-        '<div' + (tab === 'shop' || tab === 'services' ? ' class="narrow"' : '') + '>' + ({ services: servicesTab, hours: hoursTab, shop: shopTab })[tab]() + '</div>',
+        '<div' + (tab === 'hours' ? '' : ' class="narrow"') + '>' + ({ services: servicesTab, products: productsTab, hours: hoursTab, shop: shopTab })[tab]() + '</div>',
       dock: ''
     };
   }

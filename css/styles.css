@@ -551,3 +551,12 @@ a.circle { text-align: center; }
   .circles > :last-child:nth-child(odd) { grid-column: auto; }
   .circles > :last-child:nth-child(odd) .circle-photo { max-width: 200px; }
 }
+/* Produtos: oferta no agendamento, agenda e vendas */
+.offer { margin-top: 20px; padding: 16px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--bg); }
+.offer h2 { font-size: 17px; margin: 0 0 4px; }
+.offer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.offer-actions .btn { flex: 1 1 200px; }
+.offer .list { margin-top: 12px; }
+.note.extra::before { content: "Produtos: "; }
+.note.extra { overflow-wrap: anywhere; }
+.back-booking { margin-bottom: 20px; }

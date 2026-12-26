@@ -82,9 +82,22 @@ window.Seed = function () {
     { id: 'e2', date: U.today(), desc: 'Caixa de lâminas', category: 'Lâminas', amount: 32.9 }
   ];
 
-  const data = { version: 1, settings, services, clients, appointments, expenses };
+  const data = { version: 1, settings, services, clients, appointments, expenses, products: window.SeedProducts(), sales: [] };
   window.SeedHistory(data);
   return data;
+};
+
+/* Produtos de exemplo: nomes e preços são editados em Ajustes → Produtos. */
+window.SeedProducts = function () {
+  const product = (id, name, category, price, text) => ({ id, name, category, price, text, active: true });
+  return [
+    product('pomada', 'Pomada modeladora', 'Cabelo', 35, 'Para pentear e fixar o penteado.'),
+    product('cera', 'Cera', 'Cabelo', 35, 'Fixação com acabamento seco.'),
+    product('shampoo', 'Shampoo', 'Cabelo', 30, 'Para a limpeza do dia a dia.'),
+    product('oleo', 'Óleo de barba', 'Barba', 40, 'Hidrata os fios e a pele.'),
+    product('balm', 'Balm', 'Barba', 38, 'Alinha a barba e reduz o volume.'),
+    product('shampoo-barba', 'Shampoo de barba', 'Barba', 32, 'Limpa sem ressecar.')
+  ];
 };
 
 /*

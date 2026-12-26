@@ -11,7 +11,7 @@ window.PagesView = (function () {
     ['1. Sobre estes termos', 'Estes termos valem para o uso do site de agendamento da Barbearia Gomes. Ao confirmar um horário, você concorda com eles.'],
     ['2. Agendamento', 'Escolha os serviços, a data e o horário e informe seu nome completo e um WhatsApp válido. Você é responsável por informar dados corretos.'],
     ['3. Fase de demonstração', 'O site ainda está em testes e o agendamento fica salvo apenas no seu aparelho. O horário só está garantido depois que a barbearia responder ao resumo enviado pelo WhatsApp.'],
-    ['4. Preços e duração', 'Valem os preços mostrados no momento do agendamento. A duração é uma estimativa e pode variar conforme o atendimento. Se você quiser um serviço diferente do reservado, o valor e o horário podem mudar.'],
+    ['4. Preços e duração', 'Valem os preços mostrados no momento do agendamento. A duração é uma estimativa e pode variar conforme o atendimento. Se você quiser um serviço diferente do reservado, o valor e o horário podem mudar. Produtos reservados junto com o horário são pagos na barbearia.'],
     ['5. Sinal via Pix', 'Alguns horários podem pedir um sinal. Quando houver, o valor aparece antes da confirmação. As condições de devolução devem ser combinadas com a barbearia antes do pagamento, respeitados os direitos previstos no Código de Defesa do Consumidor.'],
     ['6. Atrasos, remarcação e cancelamento', 'Se não puder vir ou for se atrasar, avise pelo WhatsApp o quanto antes. Com atraso, o atendimento pode precisar ser ajustado ou remarcado para não prejudicar o próximo cliente.'],
     ['7. Saúde e cuidados', 'Antes do atendimento, informe alergias, sensibilidades ou problemas na pele e no couro cabeludo, principalmente em caso de química, como platinado e luzes.'],
@@ -32,26 +32,19 @@ window.PagesView = (function () {
     UPDATED
   ];
 
-  /* Produtos vendidos no balcão. Preço vazio aparece como "consulte na barbearia". */
-  const PRODUCTS = {
-    'Para cabelo': [
-      { name: 'Pomada modeladora', text: 'Para pentear e fixar o penteado.', price: '' },
-      { name: 'Cera', text: 'Fixação com acabamento seco.', price: '' },
-      { name: 'Shampoo', text: 'Para a limpeza do dia a dia.', price: '' }
-    ],
-    'Para barba': [
-      { name: 'Óleo de barba', text: 'Hidrata os fios e a pele.', price: '' },
-      { name: 'Balm', text: 'Alinha a barba e reduz o volume.', price: '' },
-      { name: 'Shampoo de barba', text: 'Limpa sem ressecar.', price: '' }
-    ]
-  };
-
+  /* Cadastro feito pelo barbeiro em Ajustes → Produtos. */
   function products() {
     const s = Store.get().settings;
-    return '<p class="lead">Vendemos na barbearia. Pergunte na hora do atendimento qual combina com você.</p>' +
-      Object.keys(PRODUCTS).map((group) => '<h2 class="title-lg group">' + group + '</h2><div class="cards products">' +
-        PRODUCTS[group].map((p) => '<section class="card"><h3>' + p.name + '</h3><p>' + p.text + '</p>' +
-          '<p class="price">' + (p.price === '' ? 'Consulte na barbearia' : U.money(p.price)) + '</p></section>').join('') + '</div>').join('') +
+    const list = Store.get().products.filter((p) => p.active);
+    return (ClientView.isConfirming() ? '<a class="btn primary back-booking" href="#/cliente">' + icon('left') + 'Voltar ao meu agendamento</a>' : '') +
+      '<p class="lead">Vendemos na barbearia. Reserve junto com o seu horário ou pergunte na hora qual combina com você.</p>' +
+      ['Cabelo', 'Barba'].map((group) => {
+        const items = list.filter((p) => p.category === group);
+        if (!items.length) return '';
+        return '<h2 class="title-lg group">Para ' + group.toLowerCase() + '</h2><div class="cards products">' +
+          items.map((p) => '<section class="card"><h3>' + U.esc(p.name) + '</h3><p>' + U.esc(p.text) + '</p>' +
+            '<p class="price num">' + U.money(p.price) + '</p></section>').join('') + '</div>';
+      }).join('') +
       (s.whatsapp ? '<a class="btn primary" target="_blank" rel="noopener" href="' + U.whatsapp(s.whatsapp, 'Olá! Quero saber sobre os produtos.') + '">' + icon('message') + 'Perguntar no WhatsApp</a>' : '');
   }
 

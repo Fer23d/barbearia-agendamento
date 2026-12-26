@@ -96,7 +96,9 @@ window.Reports = (function () {
     if (dim === 'method') {
       data.appointments.filter(within(r)).forEach((a) => {
         if (a.status === 'faltou' && a.depositPaid) add('pix', a.deposit, 0);
+        if (a.status === 'concluido' && a.payment) add(a.payment, U.sum(a.products || [], (p) => p.price * p.qty), 0);
       });
+      (data.sales || []).filter(within(r)).forEach((s) => add(s.method, s.price * s.qty, 0));
     }
     return out;
   }

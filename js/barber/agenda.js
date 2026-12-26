@@ -12,6 +12,9 @@ window.AgendaView = (function () {
     return '<span class="badge active">Confirmado</span>';
   }
 
+  const productNames = (a) => (a.products || []).map((p) => U.esc(p.name)).join(', ');
+  const fullTotal = (a) => a.total + Store.productsTotal(a);
+
   function card(a, next) {
     const client = a.clientId && Store.client(a.clientId);
     const cls = a.status === 'concluido' ? ' is-done' : a.status === 'faltou' ? ' is-missed' : next && a.id === next.id ? ' is-next' : '';
@@ -21,13 +24,14 @@ window.AgendaView = (function () {
         '<span class="appt-body">' +
           '<span class="appt-who"><span class="title">' + U.esc(a.name) + '</span>' +
             '<span class="muted small block-text">' + a.services.map((s) => U.esc(s.name)).join(' + ') + ' · ' + U.duration(a.duration) + '</span>' +
+            (a.products && a.products.length ? '<span class="note extra">' + productNames(a) + '</span>' : '') +
             (a.obs ? '<span class="note request">' + U.esc(a.obs) + '</span>' : '') +
             (client && client.notes ? '<span class="note">' + U.esc(client.notes) + '</span>' : '') +
           '</span>' +
           '<span class="appt-tags">' + badge(a) +
             (a.deposit ? '<span class="badge' + (a.depositPaid ? '' : ' missed') + '">Sinal ' + U.money(a.deposit) + (a.depositPaid ? ' recebido' : ' pendente') + '</span>' : '') +
           '</span>' +
-          '<span class="appt-price num">' + U.money(a.total) + '</span>' +
+          '<span class="appt-price num">' + U.money(fullTotal(a)) + '</span>' +
         '</span>' +
       '</button>' +
       (a.status === 'confirmado'
@@ -49,7 +53,7 @@ window.AgendaView = (function () {
       html:
         '<div class="page-head"><div><h1>' + (isToday ? 'Hoje' : U.WEEKDAYS_LONG[U.fromISO(date).getDay()]) + ', ' + U.shortDate(date) + '</h1>' +
           '<p class="muted small">' + active.length + (active.length === 1 ? ' atendimento' : ' atendimentos') +
-          ' · ' + U.money(U.sum(active, (a) => a.total)) + ' previstos</p></div>' +
+          ' · ' + U.money(U.sum(active, fullTotal)) + ' previstos</p></div>' +
           '<div class="row">' + (isToday ? '' : '<button class="btn compact" data-action="agenda.today">Hoje</button>') +
           '<button class="btn compact" data-action="agenda.calendar" aria-label="Calendário">' + icon('calendar') + '<span class="wide-only">Calendário</span></button>' +
           '<button class="icon-btn" data-action="agenda.move" data-n="-1" aria-label="Dia anterior">' + icon('left') + '</button>' +
@@ -119,7 +123,11 @@ window.AgendaView = (function () {
   function paySheet(id) {
     UI.openSheet('Registrar pagamento', () => {
       const a = Store.appointment(id);
-      return '<div class="kv"><span>' + U.esc(a.name) + '</span><strong class="num">' + U.money(a.total) + '</strong></div>' +
+      const products = a.products || [];
+      return '<div><div class="kv"><span>' + U.esc(a.name) + '</span><span class="num">' + U.money(a.total) + '</span></div>' +
+        products.map((p, i) => '<div class="row"><span class="grow">' + U.esc(p.name) + '</span><span class="num">' + U.money(p.price) + '</span>' +
+          '<button class="icon-btn" data-action="agenda.dropProduct" data-id="' + id + '" data-index="' + i + '" aria-label="Não levou ' + U.esc(p.name) + '">' + icon('x') + '</button></div>').join('') +
+        '<div class="kv"><strong>Total</strong><strong class="num">' + U.money(fullTotal(a)) + '</strong></div></div>' +
         Object.keys(PAYMENTS).map((key) =>
           '<button class="btn block" data-action="agenda.setPayment" data-id="' + id + '" data-method="' + key + '">' + PAYMENTS[key] + '</button>').join('');
     });
@@ -133,7 +141,8 @@ window.AgendaView = (function () {
         (a.phone ? '<div class="kv"><span class="muted">WhatsApp</span><span class="num">' + U.esc(a.phone) + '</span></div>' : '') +
         '<div class="kv"><span class="muted">Quando</span><span>' + U.shortDate(a.date) + ' às ' + U.time(a.start) + '</span></div>' +
         '<div class="kv"><span class="muted">Serviços</span><span>' + a.services.map((s) => U.esc(s.name)).join(' + ') + '</span></div>' +
-        '<div class="kv"><span class="muted">Valor</span><strong class="num">' + U.money(a.total) + '</strong></div>' +
+        (productNames(a) ? '<div class="kv"><span class="muted">Produtos</span><span>' + productNames(a) + '</span></div>' : '') +
+        '<div class="kv"><span class="muted">Valor</span><strong class="num">' + U.money(fullTotal(a)) + '</strong></div>' +
         '<div class="kv"><span class="muted">Origem</span><span>' + (a.source === 'encaixe' ? 'Encaixe' : 'Link de agendamento') + '</span></div>' +
       '</div><div class="stack">' +
         (a.phone ? '<a class="btn block" target="_blank" rel="noopener" href="' +
@@ -160,6 +169,12 @@ window.AgendaView = (function () {
   UI.on('agenda.day', (el) => { date = el.dataset.date; UI.closeSheet(); App.render(); });
   UI.on('agenda.today',() => { date = U.today(); App.render(); });
   UI.on('agenda.pay', (el) => paySheet(el.dataset.id));
+  UI.on('agenda.dropProduct', (el) => {
+    const a = Store.appointment(el.dataset.id);
+    Store.updateAppointment(a.id, { products: a.products.filter((_, i) => i !== Number(el.dataset.index)) });
+    UI.refreshSheet();
+    App.render();
+  });
   UI.on('agenda.setPayment', (el) => {
     Store.updateAppointment(el.dataset.id, { status: 'concluido', payment: el.dataset.method });
     done('Pago em ' + PAYMENTS[el.dataset.method]);

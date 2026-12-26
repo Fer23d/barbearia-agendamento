@@ -162,7 +162,7 @@ window.ReportsView = (function () {
 
   function render() {
     const store = Store.get();
-    const data = { appointments: store.appointments, expenses: store.expenses, entries: Store.revenueEntries() };
+    const data = { appointments: store.appointments, expenses: store.expenses, sales: store.sales, entries: Store.revenueEntries() };
     const current = Reports.range(state.preset, U.today(), state.custom);
     const previous = Reports.compareRange(current, state.compare, state.preset, state.against);
     return (store.history ? '' :

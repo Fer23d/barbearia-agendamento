@@ -1,7 +1,7 @@
 /* Visão do cliente: serviços → data e horário → nome e WhatsApp → comprovante. */
 window.ClientView = (function () {
   const CATEGORIES = ['Cabelo', 'Barba', 'Combos', 'Estética'];
-  const fresh = () => ({ step: 'services', category: 'Cabelo', selected: [], date: null, start: null, name: '', phone: '', obs: '', error: '', doneId: null, loyaltyPhone: '' });
+  const fresh = () => ({ step: 'services', category: 'Cabelo', selected: [], date: null, start: null, name: '', phone: '', obs: '', products: [], showProducts: false, error: '', doneId: null, loyaltyPhone: '' });
   let draft = fresh();
 
   const chosen = () => draft.selected.map(Store.service).filter((s) => s && s.active);
@@ -134,10 +134,27 @@ window.ClientView = (function () {
   }
 
   /* ---------- Etapa 3: confirmação ---------- */
-  function summary(services, date, start, duration, total) {
+  const chosenProducts = () => draft.products.map(Store.product).filter((p) => p && p.active).map((p) => ({ name: p.name, price: p.price, qty: 1 }));
+
+  function offer() {
+    const list = Store.get().products.filter((p) => p.active);
+    if (!list.length) return '';
+    const open = draft.showProducts || draft.products.length > 0;
+    return '<section class="offer"><p class="kicker">Leve para casa</p><h2>Cuide do cabelo e da barba depois do corte</h2>' +
+      '<p class="muted small">Reserve agora, retire no seu horário e pague na barbearia.</p>' +
+      '<div class="offer-actions"><button type="button" class="btn" aria-expanded="' + open + '" data-action="client.offer">' + icon('plus') + 'Adicionar produtos</button>' +
+        '<a class="btn" href="#/produtos">Conhecer nossos produtos</a></div>' +
+      (open ? '<div class="list">' + list.map((p) =>
+        '<button type="button" class="item" aria-pressed="' + draft.products.includes(p.id) + '" data-action="client.product" data-id="' + p.id + '">' +
+          '<span class="check">' + icon('check') + '</span><span class="grow"><span class="title" style="display:block">' + U.esc(p.name) + '</span><span class="muted small">' + U.esc(p.text) + '</span></span>' +
+          '<strong class="num">' + U.money(p.price) + '</strong></button>').join('') + '</div>' : '') +
+    '</section>';
+  }
+
+  function summary(services, date, start, duration, total, products) {
     return '<div class="panel soft">' +
-      services.map((s) => '<div class="kv"><span>' + U.esc(s.name) + '</span><span class="num">' + U.money(s.price) + '</span></div>').join('') +
-      '<div class="kv" style="border-top:1px solid var(--line);margin-top:6px;padding-top:12px"><strong>Total · ' + U.duration(duration) + '</strong><strong class="num">' + U.money(total) + '</strong></div>' +
+      services.concat(products || []).map((s) => '<div class="kv"><span>' + U.esc(s.name) + '</span><span class="num">' + U.money(s.price) + '</span></div>').join('') +
+      '<div class="kv" style="border-top:1px solid var(--line);margin-top:6px;padding-top:12px"><strong>Total · ' + U.duration(duration) + '</strong><strong class="num">' + U.money(total + U.sum(products || [], (p) => p.price)) + '</strong></div>' +
       '<div class="kv muted"><span>' + U.longDate(date) + '</span><span class="num">' + U.time(start) + '</span></div></div>';
   }
 
@@ -145,8 +162,9 @@ window.ClientView = (function () {
     const t = totals();
     const deposit = Store.depositFor(t.price, t.duration);
     return head('Seus dados', 'schedule') +
-      summary(chosen(), draft.date, draft.start, t.duration, t.price) +
+      summary(chosen(), draft.date, draft.start, t.duration, t.price, chosenProducts()) +
       (deposit ? '<p class="small" style="margin-top:12px">Este horário pede um sinal de <strong>' + U.money(deposit) + '</strong> via Pix. A chave aparece após confirmar.</p>' : '') +
+      offer() +
       '<form class="stack" style="margin-top:20px" data-submit="client.confirm" novalidate>' +
         UI.field('Nome completo', 'name', draft.name, 'autocomplete="name" data-input="client.field"') +
         UI.field('WhatsApp', 'phone', draft.phone, 'type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(11) 90000-0000" data-input="client.field"') +
@@ -164,6 +182,7 @@ window.ClientView = (function () {
       '\nData: ' + U.longDate(a.date) + ' às ' + U.time(a.start) +
       '\nTotal: ' + U.money(a.total) + ' (' + U.duration(a.duration) + ')' +
       '\nNome: ' + a.name + '\nWhatsApp: ' + a.phone +
+      (a.products && a.products.length ? '\nProdutos: ' + a.products.map((p) => p.name).join(', ') + ' (' + U.money(Store.productsTotal(a)) + ')' : '') +
       (a.obs ? '\nObservação: ' + a.obs : '') +
       (a.deposit ? '\nSinal via Pix: ' + U.money(a.deposit) : '');
   }
@@ -173,7 +192,7 @@ window.ClientView = (function () {
     if (!a) { draft = fresh(); return servicesStep(); }
     const s = Store.get().settings;
     return '<div class="page-head"><h1>Horário confirmado</h1><span class="badge active">' + icon('check') + 'Reservado</span></div>' +
-      summary(a.services, a.date, a.start, a.duration, a.total) +
+      summary(a.services, a.date, a.start, a.duration, a.total, a.products) +
       (a.obs ? '<p class="small muted obs-text">Observação: ' + U.esc(a.obs) + '</p>' : '') +
       (a.deposit ? '<h2>Sinal via Pix</h2><div class="panel stack">' +
         '<div class="kv"><span>Valor</span><strong class="num">' + U.money(a.deposit) + '</strong></div>' +
@@ -238,6 +257,13 @@ window.ClientView = (function () {
   const toBooking = () => { const el = document.getElementById('agendar'); if (el) el.scrollIntoView({ behavior: 'smooth' }); };
   // Volta à página inicial; o que já foi escolhido continua marcado, menos depois de confirmar.
   UI.on('client.home', () => { if (draft.step === 'done') draft = fresh(); go('services'); });
+  UI.on('client.offer', () => { draft.showProducts = !draft.showProducts; App.render(); });
+  UI.on('client.product', (el) => {
+    const id = el.dataset.id;
+    draft.products = draft.products.includes(id) ? draft.products.filter((x) => x !== id) : draft.products.concat(id);
+    draft.showProducts = true;
+    App.render();
+  });
   UI.on('client.book', toBooking);
   UI.on('client.pick', (el) => { draft.category = el.dataset.value; App.render(); toBooking(); });
   UI.on('client.category', (el) => { draft.category = el.dataset.value; App.render(); });
@@ -269,7 +295,7 @@ window.ClientView = (function () {
       draft.start = null;
       return go('schedule');
     } else {
-      const appt = Store.addAppointment({ name, phone: draft.phone, serviceIds: chosen().map((s) => s.id), date: draft.date, start: draft.start, source: 'online', obs: draft.obs.trim() });
+      const appt = Store.addAppointment({ name, phone: draft.phone, serviceIds: chosen().map((s) => s.id), date: draft.date, start: draft.start, source: 'online', obs: draft.obs.trim(), productIds: draft.products });
       draft.doneId = appt.id;
       return go('done');
     }
@@ -283,5 +309,5 @@ window.ClientView = (function () {
   });
   UI.on('client.restart', () => { draft = fresh(); go('services'); });
 
-  return { render, CATEGORIES, footer, hoursList, toBooking };
+  return { render, CATEGORIES, footer, hoursList, toBooking, isConfirming: () => draft.step === 'confirm' };
 })();

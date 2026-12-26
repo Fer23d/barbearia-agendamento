@@ -11,6 +11,8 @@ window.Store = (function () {
       const saved = JSON.parse(localStorage.getItem(KEY));
       if (saved && saved.version === 1) {
         if (saved.settings.shopName === 'Barbearia') saved.settings.shopName = 'Barbearia Gomes'; // nome de exemplo antigo
+        saved.products = saved.products || window.SeedProducts();
+        saved.sales = saved.sales || [];
         return saved;
       }
     } catch (e) { /* armazenamento indisponível ou corrompido: recomeça do exemplo */ }
@@ -55,7 +57,7 @@ window.Store = (function () {
     return d.enabled && duration > 60 ? Math.round(total * d.percent) / 100 : 0;
   }
 
-  function addAppointment({ name, phone, serviceIds, date, start, source, obs }) {
+  function addAppointment({ name, phone, serviceIds, date, start, source, obs, productIds }) {
     const chosen = serviceIds.map(service).filter(Boolean);
     const duration = U.sum(chosen, (s) => s.duration);
     const total = U.sum(chosen, (s) => s.price);
@@ -68,6 +70,8 @@ window.Store = (function () {
       services: chosen.map((s) => ({ id: s.id, name: s.name, duration: s.duration, price: s.price })),
       date, start, duration, total,
       obs: obs || '', // pedido do cliente para este horário
+      // Cópia de nome e preço: mudar o cadastro depois não altera o que já foi reservado.
+      products: (productIds || []).map(product).filter(Boolean).map((p) => ({ id: p.id, name: p.name, price: p.price, qty: 1 })),
       status: 'confirmado', payment: null, source,
       deposit: source === 'online' ? depositFor(total, duration) : 0,
       depositPaid: false
@@ -108,6 +112,38 @@ window.Store = (function () {
     save();
   }
 
+  const product = (id) => state.products.find((p) => p.id === id);
+  const productsTotal = (a) => U.sum(a.products || [], (p) => p.price * p.qty);
+
+  function saveProduct(data) {
+    if (data.id) Object.assign(product(data.id), data);
+    else state.products.push(Object.assign({}, data, { id: U.uid() }));
+    save();
+  }
+
+  function removeProduct(id) {
+    state.products = state.products.filter((p) => p.id !== id);
+    save(); // vendas guardam cópia do nome e do preço
+  }
+
+  function addSale(data) {
+    state.sales.push(Object.assign({ id: U.uid() }, data));
+    save();
+  }
+
+  function removeSale(id) {
+    state.sales = state.sales.filter((s) => s.id !== id);
+    save();
+  }
+
+  /* Produtos vendidos: os levados em atendimentos pagos e os do balcão. */
+  function productSales() {
+    const fromAppointments = state.appointments
+      .filter((a) => a.status === 'concluido' && a.payment)
+      .flatMap((a) => (a.products || []).map((p) => ({ date: a.date, name: p.name, price: p.price, qty: p.qty, method: a.payment, client: a.name })));
+    return fromAppointments.concat(state.sales);
+  }
+
   /* Só para demonstração: completa o passado sem apagar o que já existe. */
   function loadHistory() {
     window.SeedHistory(state);
@@ -117,10 +153,10 @@ window.Store = (function () {
   /* Dinheiro que entrou: atendimentos pagos + sinais retidos de quem faltou. */
   function revenueEntries() {
     return state.appointments.reduce((list, a) => {
-      if (a.status === 'concluido' && a.payment) list.push({ date: a.date, amount: a.total, method: a.payment });
+      if (a.status === 'concluido' && a.payment) list.push({ date: a.date, amount: a.total + productsTotal(a), method: a.payment });
       else if (a.status === 'faltou' && a.depositPaid) list.push({ date: a.date, amount: a.deposit, method: 'pix' });
       return list;
-    }, []);
+    }, state.sales.map((s) => ({ date: s.date, amount: s.price * s.qty, method: s.method })));
   }
 
   const visits = (clientId) => state.appointments
@@ -138,6 +174,7 @@ window.Store = (function () {
   return {
     KEY, get, save, reload, reset, service, client, appointment, findClient, upsertClient, depositFor,
     addAppointment, updateAppointment, removeAppointment, saveService, removeService,
-    addExpense, removeExpense, loadHistory, revenueEntries, visits, clientSummary
+    addExpense, removeExpense, loadHistory,
+    product, productsTotal, saveProduct, removeProduct, addSale, removeSale, productSales, revenueEntries, visits, clientSummary
   };
 })();
