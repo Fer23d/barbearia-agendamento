@@ -1,0 +1,172 @@
+/* Painel · Agenda do dia, pagamento, falta e encaixe rápido. */
+window.AgendaView = (function () {
+  const PAYMENTS = { pix: 'Pix', cartao: 'Cartão', dinheiro: 'Dinheiro' };
+  let date = U.today();
+  let quick = null; // rascunho do encaixe
+
+  const ofDay = () => Store.get().appointments.filter((a) => a.date === date).sort((a, b) => a.start - b.start);
+
+  function badge(a) {
+    if (a.status === 'concluido') return '<span class="badge">' + icon('check') + (a.payment ? 'Concluído · ' + PAYMENTS[a.payment] : 'Concluído') + '</span>';
+    if (a.status === 'faltou') return '<span class="badge missed">' + icon('userX') + 'Faltou</span>';
+    return '<span class="badge active">' + icon('clock') + 'Confirmado</span>';
+  }
+
+  function card(a) {
+    const client = a.clientId && Store.client(a.clientId);
+    const cls = a.status === 'concluido' ? ' is-done' : a.status === 'faltou' ? ' is-missed' : '';
+    return '<article class="appt' + cls + '">' +
+      '<button class="appt-head" data-action="agenda.details" data-id="' + a.id + '">' +
+        '<span class="appt-time num"><strong>' + U.time(a.start) + '</strong><span class="muted small">' + U.time(a.start + a.duration) + '</span></span>' +
+        '<span class="appt-body">' +
+          '<span class="row"><span class="title grow">' + U.esc(a.name) + '</span><strong class="num">' + U.money(a.total) + '</strong></span>' +
+          '<span class="muted small" style="display:block">' + a.services.map((s) => U.esc(s.name)).join(' + ') + ' · ' + U.duration(a.duration) + '</span>' +
+          (client && client.notes ? '<span class="note">' + icon('note') + '<span>' + U.esc(client.notes) + '</span></span>' : '') +
+          '<span class="row" style="margin-top:8px;flex-wrap:wrap">' + badge(a) +
+            (a.deposit ? '<span class="badge' + (a.depositPaid ? '' : ' missed') + '">Sinal ' + U.money(a.deposit) + (a.depositPaid ? ' recebido' : ' pendente') + '</span>' : '') +
+          '</span>' +
+        '</span>' +
+      '</button>' +
+      (a.status === 'confirmado'
+        ? '<div class="appt-actions">' +
+            '<button class="btn" data-action="agenda.pay" data-id="' + a.id + '">' + icon('banknote') + 'Pago</button>' +
+            '<button class="btn" data-action="agenda.miss" data-id="' + a.id + '">' + icon('userX') + 'Faltou</button>' +
+          '</div>'
+        : '') +
+    '</article>';
+  }
+
+  function render() {
+    const list = ofDay();
+    const active = list.filter((a) => a.status !== 'faltou');
+    const isToday = date === U.today();
+    return {
+      html:
+        '<div class="page-head"><button class="icon-btn" data-action="agenda.move" data-n="-1" aria-label="Dia anterior">' + icon('left') + '</button>' +
+          '<div style="text-align:center"><h1>' + (isToday ? 'Hoje' : U.WEEKDAYS_LONG[U.fromISO(date).getDay()]) + '</h1>' +
+          '<p class="muted small">' + U.longDate(date) + '</p></div>' +
+          '<button class="icon-btn" data-action="agenda.move" data-n="1" aria-label="Próximo dia">' + icon('right') + '</button></div>' +
+        (isToday ? '' : '<button class="btn compact block" style="margin-bottom:12px" data-action="agenda.today">Voltar para hoje</button>') +
+        '<p class="muted small" style="margin-bottom:10px">' + active.length + (active.length === 1 ? ' atendimento' : ' atendimentos') +
+          ' · ' + U.money(U.sum(active, (a) => a.total)) + ' previstos</p>' +
+        (list.length ? '<div class="list">' + list.map(card).join('') + '</div>' : '<p class="empty">Nenhum horário marcado neste dia.</p>'),
+      dock: '<div class="fab-wrap"><button class="btn primary block" data-action="agenda.quick">' + icon('plus') + 'Encaixe Rápido</button></div>'
+    };
+  }
+
+  /* ---------- Encaixe rápido ---------- */
+  function quickSlots() {
+    const s = Store.service(quick.serviceId);
+    if (!s) return [];
+    const state = Store.get();
+    // No balcão o cliente já está ali: sem antecedência mínima, apenas não mostra o que passou.
+    return Scheduling.freeSlots({
+      date, duration: s.duration, appointments: state.appointments,
+      settings: Object.assign({}, state.settings, { leadMinutes: -10, slotStep: 15 }),
+      now: { date: U.today(), minutes: U.nowMinutes() }
+    });
+  }
+
+  function quickBody() {
+    const service = Store.service(quick.serviceId);
+    const slots = quickSlots();
+    const start = quick.time ? U.minutes(quick.time) : null;
+    const clash = service && start !== null ? Scheduling.conflicts(Store.get().appointments, date, start, service.duration, Store.get().settings.buffer) : [];
+    return '<form class="stack" data-submit="agenda.saveQuick" novalidate style="gap:16px">' +
+      UI.field('Nome (opcional)', 'name', quick.name, 'autocomplete="off" list="known-clients" placeholder="Cliente no balcão" data-input="agenda.quickName"') +
+      '<datalist id="known-clients">' + Store.get().clients.map((c) => '<option value="' + U.esc(c.name) + '">').join('') + '</datalist>' +
+      '<div class="field"><span class="label">Serviço</span><div class="chips">' + Store.get().services.filter((s) => s.active).map((s) =>
+        '<button type="button" class="chip" aria-pressed="' + (s.id === quick.serviceId) + '" data-action="agenda.quickService" data-id="' + s.id + '">' + U.esc(s.name) + '</button>').join('') + '</div></div>' +
+      (service ? '<div class="field"><span class="label">Horário</span>' +
+          (slots.length ? '<div class="slots">' + slots.slice(0, 8).map((s) =>
+            '<button type="button" class="chip num" aria-pressed="' + (s === start) + '" data-action="agenda.quickSlot" data-start="' + s + '">' + U.time(s) + '</button>').join('') + '</div>'
+            : '<p class="muted small">Sem horário livre na grade. Informe um abaixo.</p>') +
+          '<label class="small muted" for="f-time">Outro horário</label>' +
+          '<input id="f-time" type="time" value="' + quick.time + '" data-change="agenda.quickTime"></div>' : '') +
+      (clash.length ? '<p class="error" role="alert">Conflita com ' + clash.map((a) => U.esc(a.name) + ' (' + U.time(a.start) + ')').join(', ') + '.</p>' : '') +
+      '<button class="btn primary block"' + (service && start !== null ? '' : ' disabled') + '>' +
+        (clash.length ? 'Encaixar mesmo assim' : 'Bloquear horário' + (service && start !== null ? ' · ' + quick.time : '')) + '</button>' +
+    '</form>';
+  }
+
+  UI.on('agenda.quick', () => {
+    quick = { name: '', serviceId: null, time: '' };
+    UI.openSheet('Encaixe rápido · ' + U.shortDate(date), quickBody);
+  });
+  UI.on('agenda.quickName', (el) => { quick.name = el.value; });
+  UI.on('agenda.quickService', (el) => {
+    quick.serviceId = el.dataset.id;
+    const first = quickSlots()[0];
+    quick.time = first === undefined ? '' : U.time(first);
+    UI.refreshSheet();
+  });
+  UI.on('agenda.quickSlot', (el) => { quick.time = U.time(Number(el.dataset.start)); UI.refreshSheet(); });
+  UI.on('agenda.quickTime', (el) => { quick.time = el.value; UI.refreshSheet(); });
+  UI.on('agenda.saveQuick', () => {
+    if (!quick.serviceId || !quick.time) return;
+    Store.addAppointment({ name: quick.name.trim(), phone: '', serviceIds: [quick.serviceId], date, start: U.minutes(quick.time), source: 'encaixe' });
+    UI.closeSheet();
+    UI.toast('Horário bloqueado às ' + quick.time);
+    App.render();
+  });
+
+  /* ---------- Pagamento, falta e detalhes ---------- */
+  function paySheet(id) {
+    UI.openSheet('Registrar pagamento', () => {
+      const a = Store.appointment(id);
+      return '<div class="kv"><span>' + U.esc(a.name) + '</span><strong class="num">' + U.money(a.total) + '</strong></div>' +
+        Object.keys(PAYMENTS).map((key) =>
+          '<button class="btn block" data-action="agenda.setPayment" data-id="' + id + '" data-method="' + key + '">' + PAYMENTS[key] + '</button>').join('');
+    });
+  }
+
+  function detailsBody(id) {
+    const a = Store.appointment(id);
+    const action = (name, label, extra) => '<button class="btn block" data-action="' + name + '" data-id="' + id + '" ' + (extra || '') + '>' + label + '</button>';
+    return '<div>' +
+        '<div class="kv"><span class="muted">Cliente</span><strong>' + U.esc(a.name) + '</strong></div>' +
+        (a.phone ? '<div class="kv"><span class="muted">WhatsApp</span><span class="num">' + U.esc(a.phone) + '</span></div>' : '') +
+        '<div class="kv"><span class="muted">Quando</span><span>' + U.shortDate(a.date) + ' às ' + U.time(a.start) + '</span></div>' +
+        '<div class="kv"><span class="muted">Serviços</span><span>' + a.services.map((s) => U.esc(s.name)).join(' + ') + '</span></div>' +
+        '<div class="kv"><span class="muted">Valor</span><strong class="num">' + U.money(a.total) + '</strong></div>' +
+        '<div class="kv"><span class="muted">Origem</span><span>' + (a.source === 'encaixe' ? 'Encaixe' : 'Link de agendamento') + '</span></div>' +
+      '</div><div class="stack">' +
+        (a.phone ? '<a class="btn block" target="_blank" rel="noopener" href="' +
+          U.whatsapp(a.phone, 'Olá, ' + a.name.split(' ')[0] + '! Passando para confirmar seu horário em ' + U.shortDate(a.date) + ' às ' + U.time(a.start) + '.') + '">' + icon('message') + 'Chamar no WhatsApp</a>' : '') +
+        (a.deposit && !a.depositPaid ? action('agenda.deposit', icon('check') + 'Marcar sinal como recebido') : '') +
+        (a.status !== 'confirmado' ? action('agenda.reopen', icon('undo') + 'Desfazer e voltar para Confirmado') : '') +
+        action('agenda.remove', icon('trash') + 'Excluir agendamento') +
+      '</div>';
+  }
+
+  const done = (message) => { UI.closeSheet(); App.render(); UI.toast(message); };
+
+  UI.on('agenda.move', (el) => { date = U.addDays(date, Number(el.dataset.n)); App.render(); });
+  UI.on('agenda.today', () => { date = U.today(); App.render(); });
+  UI.on('agenda.pay', (el) => paySheet(el.dataset.id));
+  UI.on('agenda.setPayment', (el) => {
+    Store.updateAppointment(el.dataset.id, { status: 'concluido', payment: el.dataset.method });
+    done('Pago em ' + PAYMENTS[el.dataset.method]);
+  });
+  UI.on('agenda.miss', (el) => {
+    if (!UI.confirmTap(el, 'Confirmar falta')) return;
+    Store.updateAppointment(el.dataset.id, { status: 'faltou', payment: null });
+    done('Marcado como falta');
+  });
+  UI.on('agenda.details', (el) => { const id = el.dataset.id; UI.openSheet('Agendamento', () => detailsBody(id)); });
+  UI.on('agenda.deposit', (el) => { Store.updateAppointment(el.dataset.id, { depositPaid: true }); done('Sinal recebido'); });
+  UI.on('agenda.reopen', (el) => {
+    const a = Store.appointment(el.dataset.id);
+    const clash = Scheduling.conflicts(Store.get().appointments.filter((x) => x.id !== a.id), a.date, a.start, a.duration, Store.get().settings.buffer);
+    if (a.status === 'faltou' && clash.length) return UI.toast('Horário já ocupado por ' + clash[0].name);
+    Store.updateAppointment(a.id, { status: 'confirmado', payment: null });
+    done('Voltou para Confirmado');
+  });
+  UI.on('agenda.remove', (el) => {
+    if (!UI.confirmTap(el, 'Toque de novo para excluir')) return;
+    Store.removeAppointment(el.dataset.id);
+    done('Agendamento excluído');
+  });
+
+  return { render, PAYMENTS };
+})();

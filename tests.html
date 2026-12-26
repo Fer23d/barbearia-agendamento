@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Testes</title></head>
+<body>
+<pre id="out"></pre>
+<script src="js/utils.js"></script>
+<script src="js/scheduling.js"></script>
+<script>
+  /* Abra este arquivo no navegador para rodar os testes das regras de horário. */
+  const day = { open: true, start: '09:00', end: '18:00' };
+  const settings = { hours: { 0: { open: false }, 1: day, 2: day, 3: day, 4: day, 5: day, 6: day },
+    lunch: { enabled: true, start: '12:00', end: '13:00' }, buffer: 10, slotStep: 15, leadMinutes: 0, blockedDates: ['2026-03-10'] };
+  const monday = '2026-03-09';
+  const appt = (start, duration, status) => ({ date: monday, start: U.minutes(start), duration, status: status || 'confirmado' });
+  const slots = (duration, appointments, extra) =>
+    Scheduling.freeSlots(Object.assign({ date: monday, duration, settings, appointments: appointments || [] }, extra)).map(U.time);
+
+  let failed = 0, total = 0;
+  const check = (name, ok) => { total++; if (!ok) failed++; document.getElementById('out').textContent += (ok ? 'OK    ' : 'FALHA ') + name + '\n'; };
+
+  check('começa na abertura', slots(30)[0] === '09:00');
+  check('termina até o fechamento', slots(120).slice(-1)[0] === '16:00');
+  check('não invade o almoço', !slots(45).includes('11:30') && slots(45).includes('11:15') && slots(45).includes('13:00'));
+  check('intervalo de 10 min depois de um corte', !slots(30, [appt('09:00', 45)]).includes('09:45') && slots(30, [appt('09:00', 45)])[0] === '09:55');
+  check('intervalo de 10 min antes de um corte', !slots(30, [appt('10:00', 30)]).includes('09:30') && slots(30, [appt('10:00', 30)]).includes('09:15'));
+  check('duração somada maior não cabe no vão', !slots(70, [appt('10:00', 30)]).includes('09:00'));
+  check('falta libera o horário', slots(30, [appt('09:00', 45, 'faltou')])[0] === '09:00');
+  check('concluído continua ocupando', slots(30, [appt('09:00', 45, 'concluido')])[0] === '09:55');
+  check('folga semanal', Scheduling.freeSlots({ date: '2026-03-08', duration: 30, settings, appointments: [] }).length === 0);
+  check('folga avulsa', Scheduling.freeSlots({ date: '2026-03-10', duration: 30, settings, appointments: [] }).length === 0);
+  check('esconde horários que já passaram', slots(30, [], { now: { date: monday, minutes: U.minutes('15:05') } })[0] === '15:15');
+  check('data passada', slots(30, [], { now: { date: '2026-03-11', minutes: 0 } }).length === 0);
+  check('máscara de celular', U.maskPhone('11987654321') === '(11) 98765-4321');
+  check('máscara com +55', U.maskPhone('+55 11 98765-4321') === '(11) 98765-4321');
+  check('máscara de fixo', U.maskPhone('1133334444') === '(11) 3333-4444');
+
+  document.title = failed ? failed + ' falhas' : 'Todos os ' + total + ' testes passaram';
+  document.getElementById('out').textContent += '\n' + document.title;
+</script>
+</body>
+</html>
