@@ -48,6 +48,7 @@ window.Reports = (function () {
     const expenses = U.sum(data.expenses.filter(within(r)), (e) => e.amount);
     return {
       revenue, expenses, profit: revenue - expenses, visits: done.length, missed,
+      products: U.sum((data.productSales || []).filter(within(r)), (s) => s.price * s.qty),
       ticket: paid.length ? U.sum(paid, (a) => a.total) / paid.length : 0,
       missRate: done.length + missed ? missed / (done.length + missed) * 100 : 0
     };
@@ -103,8 +104,20 @@ window.Reports = (function () {
     return out;
   }
 
+  /* Unidades e valor vendidos por produto: Map nome → { qty, revenue } */
+  function byProduct(sales, r) {
+    const out = new Map();
+    sales.filter(within(r)).forEach((s) => {
+      const row = out.get(s.name) || { qty: 0, revenue: 0 };
+      row.qty += s.qty;
+      row.revenue += s.price * s.qty;
+      out.set(s.name, row);
+    });
+    return out;
+  }
+
   /* null quando não há base de comparação (anterior zerado). */
   const change = (now, before) => before ? (now - before) / Math.abs(before) * 100 : null;
 
-  return { addMonths, range, compareRange, metrics, granularity, buckets, breakdown, change };
+  return { addMonths, range, compareRange, metrics, granularity, buckets, breakdown, byProduct, change };
 })();
