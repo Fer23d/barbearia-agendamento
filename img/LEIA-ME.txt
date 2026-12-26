@@ -1,0 +1,10 @@
+Fotos da página do cliente. O caminho de cada uma fica em js/photos.js.
+
+Fotos atuais: gratuitas, da Unsplash (licença: https://unsplash.com/license).
+São ilustrativas, não mostram esta barbearia nem seus clientes. Troque pelas suas quando puder.
+capa.jpg      photo-1781455793310-8427c96454c7
+sobre.jpg     photo-1657105052497-f996284ffff8
+cabelo.jpg    photo-1647140655214-e4a2d914971f
+barba.jpg     photo-1599011176306-4a96f1516d4d
+combos.jpg    photo-1761931403807-f33fc582b1f5
+estetica.jpg  photo-1728949202477-bad2935775cb

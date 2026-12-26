@@ -20,7 +20,8 @@ window.ClientView = (function () {
   /* ---------- Etapa 1: serviços ---------- */
   function servicesStep() {
     const list = Store.get().services.filter((s) => s.active && s.category === draft.category);
-    return '<div class="page-head"><h1>Agendar horário</h1></div>' +
+    return hero() + about() + categories() +
+      '<section class="band" id="agendar"><div class="wrap narrow-wrap">' + title('Reserve seu horário', 'Agendar horário') +
       '<div class="tabs" role="tablist">' + CATEGORIES.map((c) =>
         '<button role="tab" aria-selected="' + (c === draft.category) + '" data-action="client.category" data-value="' + c + '">' + c + '</button>').join('') +
       '</div>' +
@@ -32,8 +33,59 @@ window.ClientView = (function () {
           '<strong class="num">' + U.money(s.price) + '</strong>' +
         '</button>').join('') + '</div>'
         : '<p class="empty" style="margin-top:12px">Nenhum serviço nesta categoria.</p>') +
-      loyalty();
+      '</div></section>' +
+      '<section class="band alt"><div class="wrap narrow-wrap">' + loyalty() + '</div></section>' +
+      footer();
   }
+
+  /* ---------- Página de apresentação (acompanha a etapa 1) ---------- */
+  const photo = (key) => window.PHOTOS[key] ? ' style="background-image:url(\'' + U.esc(window.PHOTOS[key]) + '\')"' : '';
+  const title = (kicker, text) => '<p class="kicker">' + kicker + '</p><h2 class="title-lg">' + text + '</h2>';
+  const bookButton = '<button class="btn primary" data-action="client.book">Agendar horário</button>';
+
+  function hero() {
+    return '<section class="hero"' + photo('capa') + '><div class="hero-text">' +
+      '<p class="kicker">' + U.esc(Store.get().settings.shopName || 'Barbearia') + '</p>' +
+      '<h1>Corte e barba com hora marcada</h1>' + bookButton + '</div></section>';
+  }
+
+  function hoursList() {
+    const hours = Store.get().settings.hours;
+    const todayIndex = U.fromISO(U.today()).getDay();
+    return '<ul class="hours">' + [1, 2, 3, 4, 5, 6, 0].map((d) =>
+      '<li' + (d === todayIndex ? ' class="is-today"' : '') + '><span>' + U.WEEKDAYS_LONG[d] + '</span>' +
+      '<span class="num">' + (hours[d].open ? hours[d].start + ' – ' + hours[d].end : 'Fechado') + '</span></li>').join('') + '</ul>';
+  }
+
+  function about() {
+    return '<section class="band alt"><div class="wrap about">' +
+      '<div>' + title('A barbearia', 'Um cliente por vez') +
+        '<p class="muted">Atendimento individual, com o mesmo barbeiro do começo ao fim. Escolha o serviço e reserve um horário livre.</p>' + bookButton + '</div>' +
+      '<div class="about-photo photo-box"' + photo('sobre') + '>' + (window.PHOTOS.sobre ? '' : icon('scissors')) + '</div>' +
+      '<div>' + title('Quando abrimos', 'Horários') + hoursList() + '</div>' +
+    '</div></section>';
+  }
+
+  function categories() {
+    const services = Store.get().services.filter((s) => s.active);
+    return '<section class="band"><div class="wrap centered">' + title('O que fazemos', 'Serviços') + '<div class="circles">' +
+      CATEGORIES.map((c) => {
+        const list = services.filter((s) => s.category === c);
+        if (!list.length) return '';
+        return '<button class="circle" data-action="client.pick" data-value="' + c + '">' +
+          '<span class="circle-photo photo-box"' + photo(c) + '><strong>' + c + '</strong></span>' +
+          '<span class="muted small">' + list.length + (list.length > 1 ? ' serviços' : ' serviço') + ' · a partir de ' + U.money(Math.min(...list.map((s) => s.price))) + '</span></button>';
+      }).join('') + '</div></div></section>';
+  }
+
+  function footer() {
+    const s = Store.get().settings;
+    return '<footer class="footer"><strong>' + U.esc(s.shopName || 'Barbearia') + '</strong>' +
+      (s.whatsapp ? '<a class="btn" target="_blank" rel="noopener" href="' + U.whatsapp(s.whatsapp, 'Olá!') + '">' + icon('message') + 'Falar no WhatsApp</a>' : '') +
+    '</footer>';
+  }
+
+  const toBooking = () => document.getElementById('agendar').scrollIntoView({ behavior: 'smooth' });
 
   function loyaltyResult() {
     if (!U.validPhone(draft.loyaltyPhone)) return '';
@@ -175,6 +227,8 @@ window.ClientView = (function () {
     window.scrollTo(0, 0);
   }
 
+  UI.on('client.book', toBooking);
+  UI.on('client.pick', (el) => { draft.category = el.dataset.value; App.render(); toBooking(); });
   UI.on('client.category', (el) => { draft.category = el.dataset.value; App.render(); });
   UI.on('client.toggle', (el) => {
     const id = el.dataset.id;

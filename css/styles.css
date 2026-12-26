@@ -7,7 +7,7 @@
   --muted: #50545b;
   --line: #dcdee3;
   --line-strong: #b4b9c1;
-  --accent: #111111;
+  --accent: #9a4e30;
   --cmp: #a9adb3;
   --on-accent: #ffffff;
   --radius: 6px;
@@ -18,16 +18,16 @@
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --page: #0a0a0a;
-  --bg: #0a0a0a;
-  --surface: #141414;
-  --text: #e5e5e5;
-  --muted: #929292;
-  --line: #232323;
-  --line-strong: #383838;
-  --accent: #ededed;
-  --cmp: #5c5c5c;
-  --on-accent: #0a0a0a;
+  --page: #151413;
+  --bg: #1c1a19;
+  --surface: #262321;
+  --text: #ece9e5;
+  --muted: #a39b93;
+  --line: #322e2b;
+  --line-strong: #4a443f;
+  --accent: #a85a3a;
+  --cmp: #6a635c;
+  --on-accent: #ffffff;
   color-scheme: dark;
 }
 
@@ -411,3 +411,52 @@ th:first-child, td:first-child { text-align: left; }
 [data-theme="light"] :is(.empty, .table-wrap) { padding-inline: 14px; }
 [data-theme="light"] .panel.soft { background: var(--bg); }
 [data-theme="light"] h2 { font-size: 14px; }
+/* ================= Tema barbearia ================= */
+h1, .title-lg, .brand { font-family: "Roboto Slab", Rockwell, Georgia, serif; }
+.btn.primary { text-transform: uppercase; letter-spacing: .06em; font-size: 13px; }
+.kicker { color: var(--accent); font-size: 12px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; margin-bottom: 6px; }
+[data-theme="dark"] .kicker { color: #c9785a; }
+.title-lg, h2.title-lg { font-size: 26px; font-weight: 700; line-height: 1.2; margin: 0 0 16px; }
+
+/* A etapa 1 é a página inteira: faixas de ponta a ponta. */
+[data-area="client"][data-step="services"] .view { max-width: none; padding: 0 0 110px; }
+.hero { min-height: min(72vh, 560px); display: grid; place-items: center; text-align: center; padding: 48px 20px; background: #221d1a center / cover no-repeat; color: #fff; position: relative; isolation: isolate; }
+.hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(0, 0, 0, .55); }
+.hero h1 { font-size: clamp(32px, 6vw, 60px); line-height: 1.12; max-width: 14em; margin: 0 auto 24px; }
+.band { background: var(--page); padding: 48px 20px; }
+.band.alt { background: var(--bg); }
+.wrap { max-width: 1040px; margin: 0 auto; }
+.narrow-wrap { max-width: 640px; }
+.centered { text-align: center; }
+.about { display: grid; gap: 32px; }
+.about .btn { margin-top: 20px; }
+.photo-box { background: var(--surface) center / cover no-repeat; display: grid; place-items: center; color: var(--muted); }
+.about-photo { aspect-ratio: 4 / 5; max-height: 420px; width: 100%; }
+.about-photo svg.icon { width: 48px; height: 48px; }
+.hours li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.hours li.is-today { font-weight: 600; }
+.circles { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 16px; margin-top: 8px; }
+.circle { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.circle-photo { width: 100%; max-width: 200px; aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--line-strong); box-shadow: inset 0 0 0 100px rgba(0, 0, 0, .25); }
+.circle-photo strong { font-family: "Roboto Slab", Rockwell, Georgia, serif; font-size: 18px; text-transform: uppercase; letter-spacing: .08em; color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, .8); }
+.circle:hover .circle-photo { border-color: var(--accent); }
+#agendar { scroll-margin-top: var(--topbar-h); }
+#agendar .tabs, .narrow-wrap .kicker + .title-lg { margin-bottom: 16px; }
+.footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 32px 20px; border-top: 1px solid var(--line); }
+[data-area="client"][data-step="services"] .dockbar.is-empty { display: none; }
+
+@media (min-width: 960px) {
+  .about { grid-template-columns: 1fr 300px 1fr; align-items: center; gap: 48px; }
+  .circles { grid-template-columns: repeat(4, 1fr); }
+  .band { padding: 72px 24px; }
+  .footer { padding-inline: max(24px, calc((100% - 1040px) / 2)); }
+  [data-area="client"][data-step="services"] .view { max-width: none; padding: 0 0 90px; }
+  /* Na página inicial o resumo vira barra no rodapé, como no celular. */
+  [data-area="client"][data-step="services"] .dockbar:not(.is-empty) {
+    top: auto; bottom: 0; left: 0; right: 0; width: auto; flex-direction: row; align-items: center;
+    border-width: 1px 0 0; border-radius: 0; padding: 12px max(24px, calc((100% - 1040px) / 2));
+  }
+  [data-area="client"][data-step="services"] .dockbar .grow { flex: 1; }
+  [data-area="client"][data-step="services"] .dockbar .btn { width: auto; min-width: 220px; }
+  [data-area="client"][data-step="services"] .dockbar :is(.dock-title, .dock-list) { display: none; }
+}

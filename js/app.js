@@ -14,10 +14,11 @@ window.App = (function () {
     return { panel: true, tab: TABS.find((t) => t.key === tab) || TABS[0] };
   }
 
-  const isDark = () => document.documentElement.dataset.theme === 'dark';
+  let theme = 'dark'; // preferência do painel; a página do cliente é sempre escura
+  const isDark = () => theme === 'dark';
 
-  function setTheme(theme) {
-    document.documentElement.dataset.theme = theme;
+  function setTheme(next) {
+    theme = next;
     try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* preferência só não persiste */ }
   }
 
@@ -26,13 +27,14 @@ window.App = (function () {
     const shop = Store.get().settings.shopName || 'Barbearia';
     document.title = shop + (r.panel ? ' · Painel' : ' · Agendamento');
     document.body.dataset.area = r.panel ? 'panel' : 'client';
+    document.documentElement.dataset.theme = r.panel ? theme : 'dark';
 
     document.getElementById('topbar').innerHTML =
       '<span class="brand">' + U.esc(shop) + '</span>' +
       '<nav class="segmented" aria-label="Alternar visão">' +
         '<a href="#/cliente" aria-pressed="' + !r.panel + '">Cliente</a>' +
         '<a href="#/painel/agenda" aria-pressed="' + r.panel + '">Barbeiro</a></nav>' +
-      '<button class="icon-btn" data-action="app.theme" aria-label="' + (isDark() ? 'Usar tema claro' : 'Usar tema escuro') + '">' + icon(isDark() ? 'sun' : 'moon') + '</button>';
+      (r.panel ? '<button class="icon-btn" data-action="app.theme" aria-label="' + (isDark() ? 'Usar tema claro' : 'Usar tema escuro') + '">' + icon(isDark() ? 'sun' : 'moon') + '</button>' : '');
 
     const page = r.panel ? r.tab.view.render() : ClientView.render();
     document.getElementById('view').innerHTML = page.html;
@@ -56,7 +58,7 @@ window.App = (function () {
 
   let saved = null;
   try { saved = localStorage.getItem(THEME_KEY); } catch (e) { /* sem armazenamento */ }
-  setTheme(saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  setTheme(saved || 'dark');
 
   return { render };
 })();
