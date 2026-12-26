@@ -6,8 +6,11 @@ window.AgendaView = (function () {
 
   const ofDay = () => Store.get().appointments.filter((a) => a.date === date).sort((a, b) => a.start - b.start);
 
+  const occupies = (a) => a.status !== 'faltou' && a.status !== 'cancelado';
+
   function badge(a) {
     if (a.status === 'concluido') return '<span class="badge">' + (a.payment ? 'Concluído · ' + PAYMENTS[a.payment] : 'Concluído') + '</span>';
+    if (a.status === 'cancelado') return '<span class="badge missed">Cancelado pelo cliente</span>';
     if (a.status === 'faltou') return '<span class="badge missed">Faltou</span>';
     return '<span class="badge active">Confirmado</span>';
   }
@@ -17,7 +20,7 @@ window.AgendaView = (function () {
 
   function card(a, next) {
     const client = a.clientId && Store.client(a.clientId);
-    const cls = a.status === 'concluido' ? ' is-done' : a.status === 'faltou' ? ' is-missed' : next && a.id === next.id ? ' is-next' : '';
+    const cls = a.status === 'concluido' ? ' is-done' : a.status === 'faltou' || a.status === 'cancelado' ? ' is-missed' : next && a.id === next.id ? ' is-next' : '';
     return '<article class="appt' + cls + '">' +
       '<button class="appt-head" data-action="agenda.details" data-id="' + a.id + '">' +
         '<span class="appt-time num"><strong>' + U.time(a.start) + '</strong><span class="muted">' + U.time(a.start + a.duration) + '</span></span>' +
@@ -45,7 +48,7 @@ window.AgendaView = (function () {
 
   function render() {
     const list = ofDay();
-    const active = list.filter((a) => a.status !== 'faltou');
+    const active = list.filter(occupies);
     const isToday = date === U.today();
     // Destaca quem é o próximo da cadeira.
     const next = isToday && list.find((a) => a.status === 'confirmado' && a.start + a.duration > U.nowMinutes());
@@ -161,7 +164,7 @@ window.AgendaView = (function () {
   let month = null; // mês aberto no calendário
 
   function calendarBody() {
-    const booked = new Set(Store.get().appointments.filter((a) => a.status !== 'faltou').map((a) => a.date));
+    const booked = new Set(Store.get().appointments.filter(occupies).map((a) => a.date));
     return UI.calendar({ month, selected: date, action: 'agenda', day: (iso) => ({ dot: booked.has(iso) }) }) +
       '<p class="small muted">O ponto marca os dias com horário agendado.</p>';
   }
@@ -191,7 +194,7 @@ window.AgendaView = (function () {
   UI.on('agenda.reopen', (el) => {
     const a = Store.appointment(el.dataset.id);
     const clash = Scheduling.conflicts(Store.get().appointments.filter((x) => x.id !== a.id), a.date, a.start, a.duration, Store.get().settings.buffer);
-    if (a.status === 'faltou' && clash.length) return UI.toast('Horário já ocupado por ' + clash[0].name);
+    if (!occupies(a) && clash.length) return UI.toast('Horário já ocupado por ' + clash[0].name);
     Store.updateAppointment(a.id, { status: 'confirmado', payment: null });
     done('Voltou para Confirmado');
   });

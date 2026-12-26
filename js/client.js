@@ -1,17 +1,102 @@
 /* Visão do cliente: serviços → data e horário → nome e WhatsApp → comprovante. */
 window.ClientView = (function () {
   const CATEGORIES = ['Cabelo', 'Barba', 'Combos', 'Estética'];
-  const fresh = () => ({ step: 'services', category: 'Cabelo', selected: [], date: null, start: null, name: '', phone: '', obs: '', products: [], showProducts: false, error: '', doneId: null, loyaltyPhone: '' });
+  const fresh = () => ({ step: 'services', category: 'Cabelo', selected: [], date: null, start: null, name: '', phone: '', obs: '', products: [], showProducts: false, error: '', doneId: null, loyaltyPhone: '', moveId: null, notice: null });
   let draft = fresh();
 
   const chosen = () => draft.selected.map(Store.service).filter((s) => s && s.active);
   const totals = () => ({ duration: U.sum(chosen(), (s) => s.duration), price: U.sum(chosen(), (s) => s.price) });
   const now = () => ({ date: U.today(), minutes: U.nowMinutes() });
 
+  const moving = () => draft.moveId && Store.appointment(draft.moveId);
+
   function slotsFor(date) {
     const state = Store.get();
-    return Scheduling.freeSlots({ date, duration: totals().duration, settings: state.settings, appointments: state.appointments, now: now() });
+    const old = moving();
+    // Ao remarcar, o próprio horário não conta como ocupado.
+    return Scheduling.freeSlots({ date, duration: old ? old.duration : totals().duration, settings: state.settings,
+      appointments: state.appointments.filter((a) => a !== old), now: now() });
   }
+
+  /* ---------- Meus horários ---------- */
+  // Só os horários marcados neste aparelho: sem login, não dá para mostrar os de um telefone qualquer.
+  const MINE = 'barbearia.meus';
+  const myIds = () => {
+    try { return JSON.parse(localStorage.getItem(MINE)) || []; } catch (e) { return []; }
+  };
+  const remember = (id) => {
+    try { localStorage.setItem(MINE, JSON.stringify(myIds().concat(id))); } catch (e) { /* sem armazenamento */ }
+  };
+  const upcoming = () => {
+    const mine = myIds();
+    return Store.get().appointments
+      .filter((a) => mine.includes(a.id) && a.status === 'confirmado' && (a.date > U.today() || (a.date === U.today() && a.start > U.nowMinutes())))
+      .sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start);
+  };
+  const when = (date, start) => U.longDate(date) + ' às ' + U.time(start);
+
+  function myAppointments() {
+    const list = upcoming();
+    const n = draft.notice;
+    if (!list.length && !n) return '';
+    return '<section class="band alt" id="meus"><div class="wrap narrow-wrap">' + title('Já marcou?', 'Meus horários') +
+      (n ? '<div class="panel stack mine-notice" role="status"><p><strong>' + n.title + '</strong></p>' +
+        '<p class="small">Avise a barbearia pelo WhatsApp: ela não recebe a mudança sozinha.</p>' +
+        '<a class="btn primary block" target="_blank" rel="noopener" href="' + U.whatsapp(Store.get().settings.whatsapp, n.message) + '">' + icon('message') + 'Avisar a barbearia</a></div>' : '') +
+      list.map((a) => '<div class="panel stack mine"><div><p class="title">' + when(a.date, a.start) + '</p>' +
+        '<p class="muted small">' + a.services.map((s) => U.esc(s.name)).join(' + ') + ' · ' + U.money(a.total + Store.productsTotal(a)) + '</p></div>' +
+        '<div class="mine-actions"><button class="btn" data-action="client.move" data-id="' + a.id + '">Remarcar</button>' +
+        '<button class="btn" data-action="client.cancel" data-id="' + a.id + '">Cancelar horário</button></div></div>').join('') +
+    '</div></section>';
+  }
+
+  function moveStep() {
+    const a = moving();
+    const slots = slotsFor(draft.date);
+    const same = draft.date === a.date && draft.start === a.start;
+    return head('Remarcar', 'services') +
+      '<p class="muted small">Horário atual: ' + when(a.date, a.start) + '. Escolha o novo.</p>' +
+      '<div class="schedule">' + calendar() +
+      '<section><h2>' + U.longDate(draft.date) + '</h2>' +
+      (slots.length ? '<div class="slots">' + slots.map((s) =>
+        '<button class="chip num" aria-pressed="' + (s === draft.start) + '" data-action="client.slot" data-start="' + s + '">' + U.time(s) + '</button>').join('') + '</div>'
+        : '<p class="empty">Sem horário livre neste dia. Escolha outra data.</p>') +
+      '<button class="btn primary block move-confirm" data-action="client.saveMove"' + (draft.start === null || same ? ' disabled' : '') + '>Confirmar novo horário</button>' +
+      '</section></div>';
+  }
+
+  UI.on('client.cancel', (el) => {
+    if (!UI.confirmTap(el, 'Toque de novo para cancelar')) return;
+    const a = Store.appointment(el.dataset.id);
+    Store.updateAppointment(a.id, { status: 'cancelado' });
+    draft.notice = { title: 'Horário cancelado.', message: 'Olá! Preciso cancelar meu horário de ' + when(a.date, a.start) + '.\nNome: ' + a.name };
+    App.render();
+  });
+  UI.on('client.move', (el) => {
+    const a = Store.appointment(el.dataset.id);
+    Object.assign(draft, { moveId: a.id, step: 'move', date: a.date, start: null, notice: null });
+    const list = days();
+    if (!list.includes(draft.date) || !slotsFor(draft.date).length) draft.date = list.find((d) => slotsFor(d).length) || list[0];
+    draft.month = draft.date.slice(0, 7);
+    App.render();
+    window.scrollTo(0, 0);
+  });
+  UI.on('client.saveMove', () => {
+    const a = moving();
+    if (!slotsFor(draft.date).includes(draft.start)) {
+      UI.toast('Esse horário acabou de ser ocupado. Escolha outro.');
+      draft.start = null;
+      return App.render();
+    }
+    const before = when(a.date, a.start);
+    Store.updateAppointment(a.id, { date: draft.date, start: draft.start });
+    draft.notice = { title: 'Horário remarcado.', message: 'Olá! Remarquei meu horário.\nAntes: ' + before + '\nAgora: ' + when(a.date, a.start) + '\nNome: ' + a.name };
+    draft.start = null;
+    go('services');
+    const el = document.getElementById('meus');
+    if (el) el.scrollIntoView();
+  });
+  UI.on('client.mine', () => document.getElementById('meus').scrollIntoView({ behavior: 'smooth' }));
 
   function days() {
     return Array.from({ length: Store.get().settings.daysAhead }, (_, i) => U.addDays(U.today(), i));
@@ -20,7 +105,7 @@ window.ClientView = (function () {
   /* ---------- Etapa 1: serviços ---------- */
   function servicesStep() {
     const list = Store.get().services.filter((s) => s.active && s.category === draft.category);
-    return hero() + about() + categories() +
+    return hero() + myAppointments() + about() + categories() +
       '<section class="band" id="agendar"><div class="wrap narrow-wrap">' + title('Reserve seu horário', 'Agendar horário') +
       '<div class="tabs" role="tablist">' + CATEGORIES.map((c) =>
         '<button role="tab" aria-selected="' + (c === draft.category) + '" data-action="client.category" data-value="' + c + '">' + c + '</button>').join('') +
@@ -46,7 +131,7 @@ window.ClientView = (function () {
   function hero() {
     return '<section class="hero"' + photo('capa') + '><div class="hero-text">' +
       '<h1><span class="hero-over">Barbearia</span> ' + U.esc((Store.get().settings.shopName || '').replace(/^barbearia\s*/i, '') || 'Gomes') + '</h1>' +
-      bookButton + '</div></section>';
+      bookButton + (upcoming().length ? ' <button class="btn" data-action="client.mine">Meus horários</button>' : '') + '</div></section>';
   }
 
   function hoursList() {
@@ -233,15 +318,17 @@ window.ClientView = (function () {
 
   function render() {
     // Os dados podem ter mudado desde a última tela (painel, outra aba).
-    if (draft.step !== 'done' && !chosen().length) draft.step = 'services';
+    if (draft.step === 'move' && !upcoming().some((a) => a.id === draft.moveId)) { draft.step = 'services'; draft.moveId = null; }
+    if (draft.step !== 'done' && draft.step !== 'move' && !chosen().length) draft.step = 'services';
     if (draft.step === 'confirm' && !slotsFor(draft.date).includes(draft.start)) { draft.step = 'schedule'; draft.start = null; }
-    const view = { services: servicesStep, schedule: scheduleStep, confirm: confirmStep, done: doneStep }[draft.step];
+    const view = { services: servicesStep, schedule: scheduleStep, confirm: confirmStep, done: doneStep, move: moveStep }[draft.step];
     const html = view(); // pode voltar o passo para 'services'
     document.body.dataset.step = draft.step;
     return { html, dock: dock() };
   }
 
   function go(step) {
+    if (draft.moveId) { draft.moveId = null; draft.start = null; }
     if (step === 'schedule') {
       const list = days();
       if (!list.includes(draft.date) || !slotsFor(draft.date).length) draft.date = list.find((d) => slotsFor(d).length) || list[0];
@@ -297,6 +384,8 @@ window.ClientView = (function () {
     } else {
       const appt = Store.addAppointment({ name, phone: draft.phone, serviceIds: chosen().map((s) => s.id), date: draft.date, start: draft.start, source: 'online', obs: draft.obs.trim(), productIds: draft.products.filter((id) => Store.stockOf(id) > 0) });
       draft.doneId = appt.id;
+      draft.notice = null;
+      remember(appt.id);
       return go('done');
     }
     App.render();

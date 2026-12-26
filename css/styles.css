@@ -588,3 +588,10 @@ a.circle { text-align: center; }
 
 .report-view { margin-bottom: 16px; }
 div.kpi { cursor: default; }
+
+/* Meus horários */
+.mine, .mine-notice { margin-top: 12px; }
+.mine-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mine-actions .btn { flex: 1 1 160px; }
+.move-confirm { margin-top: 16px; position: sticky; bottom: 12px; }
+.move-confirm:disabled { background: var(--line-strong); opacity: 1; }
