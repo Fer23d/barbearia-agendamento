@@ -1,11 +1,12 @@
 /* ---------- Tokens ---------- */
 :root {
+  --page: #eff0f2;
   --bg: #ffffff;
-  --surface: #f8f9fa;
+  --surface: #eceef1;
   --text: #111111;
-  --muted: #666a70;
-  --line: #e6e7e9;
-  --line-strong: #cfd2d6;
+  --muted: #50545b;
+  --line: #dcdee3;
+  --line-strong: #b4b9c1;
   --accent: #111111;
   --cmp: #a9adb3;
   --on-accent: #ffffff;
@@ -17,6 +18,7 @@
   color-scheme: light;
 }
 :root[data-theme="dark"] {
+  --page: #0a0a0a;
   --bg: #0a0a0a;
   --surface: #141414;
   --text: #e5e5e5;
@@ -33,7 +35,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; }
 body {
-  background: var(--bg);
+  background: var(--page);
   color: var(--text);
   font: 14px/1.45 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -389,3 +391,23 @@ th:first-child, td:first-child { text-align: left; }
 /* Telas de toque mantêm área confortável mesmo em largura de PC (tablet). */
 @media (pointer: coarse) { :root { --tap: 48px; } .appt-actions .btn { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/*
+ * Modo claro: fundo cinza e conteúdo em blocos brancos. Só com branco sobre branco
+ * as divisões sumiam; no escuro os fios sozinhos já bastam.
+ */
+[data-theme="light"] :is(.list, .stats, .panel:not(.soft), .cal, .kpi, .chart, .table-wrap, .empty) {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+[data-theme="light"] .list { overflow: hidden; }
+[data-theme="light"] .list > :first-child { border-top: 0; }
+[data-theme="light"] :is(.item, .rank) { padding-inline: 14px; }
+[data-theme="light"] .appt { padding-inline: 14px; }
+[data-theme="light"] .hour-row { padding-inline: 14px; }
+[data-theme="light"] .stat { padding-inline: 14px; }
+[data-theme="light"] :is(.cal, .chart) { padding: 12px; }
+[data-theme="light"] :is(.empty, .table-wrap) { padding-inline: 14px; }
+[data-theme="light"] .panel.soft { background: var(--bg); }
+[data-theme="light"] h2 { font-size: 14px; }
