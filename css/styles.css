@@ -577,3 +577,8 @@ a.circle { text-align: center; }
   .topbar:has(.cart-link) .segmented a { padding-left: 8px; padding-right: 8px; }
   .cart-link { padding: 0 8px; margin-right: 0; gap: 4px; }
 }
+
+/* Botões dos produtos no mesmo nível, mesmo com descrições de tamanhos diferentes. */
+.cards.products .card { display: flex; flex-direction: column; }
+.cards.products .price { margin-bottom: 12px; }
+.cards.products .add-cart { margin-top: auto; }
