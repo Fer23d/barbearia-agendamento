@@ -2,7 +2,7 @@
 window.PagesView = (function () {
   const ABOUT = [
     ['Barbearia Gomes', 'Aqui o cuidado é com o corte, a barba e o seu tempo. Trabalhamos com hora marcada para você chegar, sentar na cadeira e ser atendido com atenção, sem pressa e sem fila.'],
-    ['O que fazemos', 'Degradê, corte social, platinado e luzes, barba com toalha quente, barboterapia, combos, sobrancelha na navalha e limpeza de pele. Preços e duração aparecem antes de você confirmar.'],
+    ['O que fazemos', 'Degradê, corte social, platinado e luzes, barba com toalha quente, barboterapia, combos, sobrancelha na navalha e limpeza de pele. Também vendemos produtos para cabelo e barba. Preços e duração aparecem antes de você confirmar.'],
     ['Nosso jeito', 'Ouvir o que você quer, explicar o que combina com o seu cabelo e a sua barba e caprichar no acabamento.'],
     ['Venha conhecer', 'Escolha o serviço, marque o horário que cabe no seu dia e venha. Vai ser um prazer atender você.']
   ];
@@ -32,7 +32,31 @@ window.PagesView = (function () {
     UPDATED
   ];
 
+  /* Produtos vendidos no balcão. Preço vazio aparece como "consulte na barbearia". */
+  const PRODUCTS = {
+    'Para cabelo': [
+      { name: 'Pomada modeladora', text: 'Para pentear e fixar o penteado.', price: '' },
+      { name: 'Cera', text: 'Fixação com acabamento seco.', price: '' },
+      { name: 'Shampoo', text: 'Para a limpeza do dia a dia.', price: '' }
+    ],
+    'Para barba': [
+      { name: 'Óleo de barba', text: 'Hidrata os fios e a pele.', price: '' },
+      { name: 'Balm', text: 'Alinha a barba e reduz o volume.', price: '' },
+      { name: 'Shampoo de barba', text: 'Limpa sem ressecar.', price: '' }
+    ]
+  };
+
+  function products() {
+    const s = Store.get().settings;
+    return '<p class="lead">Vendemos na barbearia. Pergunte na hora do atendimento qual combina com você.</p>' +
+      Object.keys(PRODUCTS).map((group) => '<h2 class="title-lg group">' + group + '</h2><div class="cards products">' +
+        PRODUCTS[group].map((p) => '<section class="card"><h3>' + p.name + '</h3><p>' + p.text + '</p>' +
+          '<p class="price">' + (p.price === '' ? 'Consulte na barbearia' : U.money(p.price)) + '</p></section>').join('') + '</div>').join('') +
+      (s.whatsapp ? '<a class="btn primary" target="_blank" rel="noopener" href="' + U.whatsapp(s.whatsapp, 'Olá! Quero saber sobre os produtos.') + '">' + icon('message') + 'Perguntar no WhatsApp</a>' : '');
+  }
+
   const PAGES = {
+    produtos: { title: 'Produtos', lead: 'Para cuidar do cabelo e da barba em casa.', photo: 'Produtos' },
     sobre: { title: 'Sobre nós', lead: 'Quem atende você e como a gente trabalha.', photo: 'capa' },
     contato: { title: 'Contato', lead: 'Fale com a barbearia e veja quando abrimos.', photo: 'sobre' },
     termos: { title: 'Termos de uso', lead: 'As regras para agendar pelo site.', photo: 'combos', doc: TERMS },
@@ -76,7 +100,7 @@ window.PagesView = (function () {
           '<h1>' + page.title + '</h1><p>' + page.lead + '</p></div></header>' +
         '<div class="page-body"><div class="wrap page-grid">' +
           '<aside><nav class="page-menu" aria-label="Páginas">' + menu + '</nav>' + index + '</aside>' +
-          '<div class="page-content">' + (page.doc ? article(page.doc) : key === 'sobre' ? about() : contact()) + '</div>' +
+          '<div class="page-content">' + (page.doc ? article(page.doc) : key === 'sobre' ? about() : key === 'produtos' ? products() : contact()) + '</div>' +
         '</div></div>' + ClientView.footer(),
       dock: ''
     };

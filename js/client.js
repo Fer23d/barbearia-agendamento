@@ -75,7 +75,10 @@ window.ClientView = (function () {
         return '<button class="circle" data-action="client.pick" data-value="' + c + '">' +
           '<span class="circle-photo photo-box"' + photo(c) + '><strong>' + c + '</strong></span>' +
           '<span class="muted small">' + list.length + (list.length > 1 ? ' serviços' : ' serviço') + ' · a partir de ' + U.money(Math.min(...list.map((s) => s.price))) + '</span></button>';
-      }).join('') + '</div></div></section>';
+      }).join('') +
+      '<a class="circle" href="#/produtos"><span class="circle-photo photo-box"' + photo('Produtos') + '><strong>Produtos</strong></span>' +
+      '<span class="muted small">Para cabelo e barba</span></a>' +
+      '</div></div></section>';
   }
 
   function footer() {

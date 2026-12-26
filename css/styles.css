@@ -538,3 +538,16 @@ body[data-area="client"][data-step="services"]:has(.dockbar:not(.is-empty)) .vie
 .note.request::before { content: "Pedido: "; }
 .obs-text { margin-top: 10px; overflow-wrap: anywhere; }
 .home-btn { margin-left: auto; flex: none; }
+
+/* Área de produtos */
+a.circle { text-align: center; }
+.title-lg.group { margin: 8px 0 14px; font-size: 22px; }
+.cards.products { margin: 0 0 32px; }
+.card .price { margin-top: 12px; color: var(--text); font-weight: 600; }
+.circles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.circles > :last-child:nth-child(odd) .circle-photo { max-width: min(200px, calc(50% - 8px)); }
+@media (min-width: 960px) {
+  .circles { grid-template-columns: repeat(5, 1fr); }
+  .circles > :last-child:nth-child(odd) { grid-column: auto; }
+  .circles > :last-child:nth-child(odd) .circle-photo { max-width: 200px; }
+}

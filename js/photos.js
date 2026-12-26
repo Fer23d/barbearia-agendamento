@@ -10,5 +10,6 @@ window.PHOTOS = {
   Cabelo: 'img/cabelo.jpg',      // quadradas (600 x 600)
   Barba: 'img/barba.jpg',
   Combos: 'img/combos.jpg',
+  Produtos: 'img/produtos.jpg',    // quadrada (600 x 600)
   'Estética': 'img/estetica.jpg'
 };
