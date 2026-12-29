@@ -191,7 +191,7 @@ window.ClientView = (function () {
   function loyalty() {
     return '<h2>Cartão fidelidade</h2><div class="panel">' +
       '<div class="field"><label for="loyalty-phone">Consulte pelo seu WhatsApp</label>' +
-      '<input id="loyalty-phone" type="tel" inputmode="numeric" placeholder="(11) 90000-0000" value="' + U.esc(draft.loyaltyPhone) + '" data-input="client.loyalty"></div>' +
+      '<input id="loyalty-phone" type="tel" inputmode="numeric" placeholder="(31) 90000-0000" value="' + U.esc(draft.loyaltyPhone) + '" data-input="client.loyalty"></div>' +
       '<div id="loyalty-result">' + loyaltyResult() + '</div></div>';
   }
 
@@ -252,7 +252,7 @@ window.ClientView = (function () {
       offer() +
       '<form class="stack" style="margin-top:20px" data-submit="client.confirm" novalidate>' +
         UI.field('Nome completo', 'name', draft.name, 'autocomplete="name" data-input="client.field"') +
-        UI.field('WhatsApp', 'phone', draft.phone, 'type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(11) 90000-0000" data-input="client.field"') +
+        UI.field('WhatsApp', 'phone', draft.phone, 'type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(31) 90000-0000" data-input="client.field"') +
         '<div class="field"><label for="f-obs">Observação <span class="muted">(opcional)</span></label>' +
         '<textarea id="f-obs" name="obs" maxlength="200" placeholder="Ex.: máquina 2 na lateral, tenho alergia a um produto" data-input="client.field">' + U.esc(draft.obs) + '</textarea></div>' +
         (draft.error ? '<p class="error" role="alert">' + U.esc(draft.error) + '</p>' : '') +

@@ -14,6 +14,8 @@ window.Store = (function () {
         saved.products = saved.products || window.SeedProducts();
         saved.sales = saved.sales || [];
         saved.orders = saved.orders || [];
+        const oldSample = /^\(11\) (90000-00(0\d|1\d))$/; // contatos de exemplo com o DDD antigo
+        saved.clients.concat(saved.appointments).forEach((x) => { x.phone = (x.phone || '').replace(oldSample, '(31) $1'); });
         return saved;
       }
     } catch (e) { /* armazenamento indisponível ou corrompido: recomeça do exemplo */ }

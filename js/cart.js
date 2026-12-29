@@ -60,7 +60,7 @@ window.CartView = (function () {
       '<div class="kv cart-total"><strong>Total</strong><strong class="num">' + U.money(total(items)) + '</strong></div>' +
       '<form class="stack cart-form" data-submit="cart.send" novalidate>' +
         UI.field('Nome completo', 'name', form.name, 'autocomplete="name" data-input="cart.field"') +
-        UI.field('WhatsApp', 'phone', form.phone, 'type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(11) 90000-0000" data-input="cart.field"') +
+        UI.field('WhatsApp', 'phone', form.phone, 'type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(31) 90000-0000" data-input="cart.field"') +
         (form.error ? '<p class="error" role="alert">' + form.error + '</p>' : '') +
         '<button class="btn primary block"' + (short.length ? ' disabled' : '') + '>Finalizar pedido</button>' +
       '</form>';

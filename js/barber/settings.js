@@ -122,7 +122,7 @@ window.SettingsView = (function () {
     const s = settings();
     return '<h2>Dados</h2><div class="panel stack">' +
         input('Nome da barbearia', 'shopName', s.shopName) +
-        input('WhatsApp que recebe os resumos', 'whatsapp', s.whatsapp, 'type="tel" inputmode="numeric" placeholder="(11) 90000-0000"') +
+        input('WhatsApp que recebe os resumos', 'whatsapp', s.whatsapp, 'type="tel" inputmode="numeric" placeholder="(31) 90000-0000"') +
         input('Atendimentos para ganhar um corte', 'loyaltyGoal', s.loyaltyGoal, 'type="number" min="2" max="20" inputmode="numeric"') +
       '</div>' +
       '<h2>Sinal via Pix</h2><div class="panel stack">' +

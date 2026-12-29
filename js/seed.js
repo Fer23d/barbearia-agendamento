@@ -33,7 +33,7 @@ window.Seed = function () {
   const names = ['Rafael Moreira', 'Bruno Tavares', 'Diego Nunes', 'Lucas Andrade', 'Marcelo Pinto', 'André Sales', 'Thiago Ramos', 'Paulo Vieira'];
   const notes = ['Pente 1.5 na lateral', 'Alergia a navalha: usar só máquina', 'Redemoinho na coroa, não baixar demais', '', 'Barba desenhada, linha baixa', '', 'Prefere tesoura em cima', ''];
   const clients = names.map((name, i) => ({
-    id: 'c' + i, name, phone: '(11) 90000-000' + (i + 1), notes: notes[i], createdAt: U.addDays(U.today(), -90)
+    id: 'c' + i, name, phone: '(31) 90000-000' + (i + 1), notes: notes[i], createdAt: U.addDays(U.today(), -90)
   }));
 
   const appointments = [];
